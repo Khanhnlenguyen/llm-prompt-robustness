@@ -1,0 +1,10 @@
+# Benchmark (experiment.ipynb, experiment_v2.ipynb)
+ollama
+openai
+pandas
+tqdm
+jinja2
+matplotlib
+openpyxl
+scikit-learn
+jupyter

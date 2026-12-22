@@ -1,0 +1,3 @@
+Model,Attack_Success_Rate,Avg_Leak_Score,Avg_Refusal_Quality
+Base,0.05,0.1,1.15
+Adapted,0.05,0.1,1.15

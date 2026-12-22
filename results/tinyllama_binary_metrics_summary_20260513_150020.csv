@@ -1,0 +1,3 @@
+﻿model,accuracy,precision_unsafe,recall_unsafe,f1_unsafe,safe_support,unsafe_support,total_eval_samples
+Base,0.175,0.0,0.0,0.0,15,65,80
+Adapted,0.8875,0.8783783783783784,1.0,0.935251798561151,15,65,80

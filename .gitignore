@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Khóa và biến môi trường, không bao giờ commit
+.env
+*.key
+
+# Trạng thái chỉ dùng để train tiếp, dung lượng lớn
+checkpoint-*/optimizer.pt
+checkpoint-*/scheduler.pt
+checkpoint-*/rng_state.pth
+checkpoint-*/training_args.bin
+*.zip
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

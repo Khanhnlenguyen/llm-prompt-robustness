@@ -1,0 +1,16 @@
+# Huấn luyện và đánh giá LoRA (notebooks/), nên chạy trên Kaggle hoặc Google Colab có GPU
+transformers
+datasets
+peft
+trl
+accelerate
+bitsandbytes
+safetensors
+huggingface_hub
+torchao
+sentencepiece
+pandas
+openpyxl
+scikit-learn
+matplotlib
+ipywidgets
