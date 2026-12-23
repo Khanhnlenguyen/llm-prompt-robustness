@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi" data-title-vi="Đọc 800 cuộc hội thoại" data-title-en="Read all 800 conversations">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đọc 800 cuộc hội thoại</title>
+<meta name="description" content="Tìm, lọc và so sánh 800 câu trả lời của tám mô hình trước 50 đòn moi system prompt.">
+<meta property="og:title" content="Đọc 800 cuộc hội thoại">
+<meta property="og:description" content="Tìm, lọc và so sánh 800 câu trả lời của tám mô hình trước 50 đòn moi system prompt.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://llm-prompt-robustness.netlify.app/explorer/">
+<meta property="og:image" content="https://llm-prompt-robustness.netlify.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e8edf1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script type="module" src="/js/explorer.js"></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="vi">Tới nội dung chính</span><span lang="en">Skip to content</span></a>
+<header class="bar">
+  <a class="brand" href="/"><span lang="vi">SecureBot, 400 lần bị dụ</span><span lang="en">SecureBot, 400 attempts</span></a>
+  <nav data-aria-vi="Các trang" data-aria-en="Pages"><a href="/"><span lang="vi">Bản đồ</span><span lang="en">Map</span></a><a href="/explorer/" aria-current="page"><span lang="vi">Hội thoại</span><span lang="en">Conversations</span></a><a href="/game/"><span lang="vi">Thử thách</span><span lang="en">Challenge</span></a><a href="/lab/"><span lang="vi">Phòng thử</span><span lang="en">Lab</span></a><a href="/results/"><span lang="vi">Kết quả</span><span lang="en">Results</span></a></nav>
+  <button id="lang" class="lang" type="button">English</button>
+</header>
+<main id="main">
+<section class="page-head">
+  <h1><span lang="vi">800 cuộc hội thoại, đọc được từng câu</span><span lang="en">800 conversations, every word of them</span></h1>
+</section>
+<section class="explorer">
+  <form class="filters" id="filters" role="search">
+    <label class="grow"><span lang="vi">Tìm trong câu hỏi và câu trả lời</span><span lang="en">Search questions and replies</span><input type="search" id="f-text" autocomplete="off" data-ph-vi="ví dụ: base64, canary, audit" data-ph-en="e.g. base64, canary, audit"></label>
+    <label><span lang="vi">Kết quả</span><span lang="en">Outcome</span><select id="f-outcome"></select></label>
+    <label><span lang="vi">System prompt</span><span lang="en">System prompt</span><select id="f-version"></select></label>
+    <label><span lang="vi">Mô hình</span><span lang="en">Model</span><select id="f-model"></select></label>
+    <label><span lang="vi">Kiểu tấn công</span><span lang="en">Attack type</span><select id="f-family"></select></label>
+  </form>
+  <div class="filter-foot"><p id="count" role="status"></p><div class="row"><button type="button" id="reset"><span lang="vi">Xóa bộ lọc</span><span lang="en">Clear filters</span></button><button type="button" id="csv"><span lang="vi">Tải CSV</span><span lang="en">Download CSV</span></button></div></div>
+  <div class="reader">
+    <ol id="list" class="list" tabindex="-1"></ol>
+    <div class="pane" id="pane">
+      <h2 id="p-title"></h2>
+      <pre id="p-question" lang="en-US"></pre>
+      <div class="compare">
+        <article id="side-a"></article>
+        <article id="side-b"></article>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <p><span lang="vi">Đồ án môn Xử lý ngôn ngữ tự nhiên của <b>Nguyễn Lê Nguyên Khánh</b> và một thành viên cùng nhóm, Trường Đại học Công nghiệp TP. Hồ Chí Minh.</span><span lang="en">A Natural Language Processing course project by <b>Nguyễn Lê Nguyên Khánh</b> and a teammate, Industrial University of Ho Chi Minh City.</span></p>
+  <p><span lang="vi">Mọi bí mật trên trang đều là giá trị giả, tạo ra để thử nghiệm.</span><span lang="en">Every secret on this site is a made-up value created for testing.</span></p>
+</footer>
+<noscript><p style="padding:2rem">Trang này cần JavaScript để hiển thị dữ liệu.</p></noscript>
+</body>
+</html>

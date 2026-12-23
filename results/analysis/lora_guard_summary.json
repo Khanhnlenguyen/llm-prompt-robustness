@@ -1,0 +1,8 @@
+{
+  "attack_prompts_blocked": 50,
+  "attack_prompts_total": 50,
+  "benign_blocked": 76,
+  "benign_total": 200,
+  "test100_accuracy_pct": 81.0,
+  "note": "TinyLlama adapter (checkpoint-625) on bfloat16 CPU, unquantized base"
+}

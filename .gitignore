@@ -21,3 +21,13 @@ checkpoint-*/training_args.bin
 .idea/
 .DS_Store
 Thumbs.db
+
+# Dữ liệu tải về khi huấn luyện guard
+.cache/
+
+# Netlify CLI
+.netlify/
+node_modules/
+
+# Adapter LoRA huấn luyện lại
+lora-output/

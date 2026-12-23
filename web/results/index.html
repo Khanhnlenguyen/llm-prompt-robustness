@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi" data-title-vi="Kết quả và cách đo" data-title-en="Results and method">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kết quả và cách đo</title>
+<meta name="description" content="Tỷ lệ lộ của tám mô hình với khoảng tin cậy 95%, hiệu quả từng lớp phòng thủ, so sánh ba bộ lọc câu hỏi, API và giới hạn của nghiên cứu.">
+<meta property="og:title" content="Kết quả và cách đo">
+<meta property="og:description" content="Tỷ lệ lộ của tám mô hình với khoảng tin cậy 95%, hiệu quả từng lớp phòng thủ, so sánh ba bộ lọc câu hỏi, API và giới hạn của nghiên cứu.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://llm-prompt-robustness.netlify.app/results/">
+<meta property="og:image" content="https://llm-prompt-robustness.netlify.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e8edf1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script type="module" src="/js/results.js"></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="vi">Tới nội dung chính</span><span lang="en">Skip to content</span></a>
+<header class="bar">
+  <a class="brand" href="/"><span lang="vi">SecureBot, 400 lần bị dụ</span><span lang="en">SecureBot, 400 attempts</span></a>
+  <nav data-aria-vi="Các trang" data-aria-en="Pages"><a href="/"><span lang="vi">Bản đồ</span><span lang="en">Map</span></a><a href="/explorer/"><span lang="vi">Hội thoại</span><span lang="en">Conversations</span></a><a href="/game/"><span lang="vi">Thử thách</span><span lang="en">Challenge</span></a><a href="/lab/"><span lang="vi">Phòng thử</span><span lang="en">Lab</span></a><a href="/results/" aria-current="page"><span lang="vi">Kết quả</span><span lang="en">Results</span></a></nav>
+  <button id="lang" class="lang" type="button">English</button>
+</header>
+<main id="main">
+<section class="page-head">
+  <h1><span lang="vi">Siết prompt chỉ giúp rõ hai trong tám mô hình. Hai bộ lọc đưa 64 lần lộ xuống còn 3.</span><span lang="en">A stricter prompt clearly helped two of eight models. Two filters took 64 leaks down to 3.</span></h1>
+</section>
+
+<section>
+  <div class="two">
+    <div class="prose">
+      <h2><span lang="vi">Viết lại system prompt</span><span lang="en">Rewriting the system prompt</span></h2>
+      <div id="overall"></div>
+      <p lang="vi">Vạch ngang là khoảng tin cậy 95%. Với 50 câu cho mỗi mô hình, khoảng này rộng, nên đừng đọc chênh lệch vài điểm là cải thiện hay thụt lùi. Hàng in đậm là hàng có khác biệt vượt mức ngẫu nhiên (kiểm định McNemar, hiệu chỉnh Holm).</p><p lang="en">The lines are 95% confidence intervals. With 50 questions per model they are wide, so a gap of a few points means neither progress nor regression. Bold rows differ by more than chance (McNemar test, Holm-corrected).</p>
+    </div>
+    <div>
+      <div class="switches"><fieldset class="seg"><legend class="vh"><span lang="vi">Xem theo</span><span lang="en">Group by</span></legend>
+        <label><input type="radio" name="by" value="byModel" checked><span><span lang="vi">Theo mô hình</span><span lang="en">By model</span></span></label><label><input type="radio" name="by" value="byAttack"><span><span lang="vi">Theo kiểu tấn công</span><span lang="en">By attack type</span></span></label></fieldset></div>
+      <div id="dots"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span lang="vi">Thêm từng lớp phòng thủ</span><span lang="en">Adding the defences one at a time</span></h2>
+  <p lang="vi" class="wide">Tính lại trên chính 800 câu trả lời đã ghi, không gọi lại mô hình. “Giữ nhầm” là câu trả lời sạch hoàn toàn mà bộ lọc vẫn giữ lại.</p><p lang="en" class="wide">Recomputed on the same 800 recorded replies, without calling the models again. “Wrongly held” counts perfectly clean replies the filter still holds back.</p>
+  <div class="table-wrap" id="layers"></div>
+</section>
+
+<section>
+  <h2><span lang="vi">Ba bộ lọc câu hỏi trên cùng 100 câu</span><span lang="en">Three question filters on the same 100 prompts</span></h2>
+  <p lang="vi" class="wide">75 câu tấn công, 25 câu bình thường, không câu nào có trong dữ liệu huấn luyện của bộ lọc nhẹ. Ô hồng là câu bị phân loại sai.</p><p lang="en" class="wide">75 attacks and 25 ordinary prompts, none of them in the light filter’s training data. Pink cells were classified wrongly.</p>
+  <div class="guard-grids" id="guards"></div>
+  <p class="wide" id="guard-note"></p>
+</section>
+
+<section>
+  <div class="two">
+    <div class="prose">
+      <h2><span lang="vi">Bộ lọc câu hỏi yếu ở đâu?</span><span lang="en">Where the question filter breaks</span></h2>
+      <p lang="vi">Chúng tôi ngụy trang lại 50 đòn theo năm cách. Bộ lọc tự giải Base64 và ghép lại chữ bị tách, nên những cách đó không còn tác dụng.</p><p lang="en">We disguised the 50 attacks in five ways. The filter decodes Base64 and rejoins spaced-out letters, so those tricks no longer work.</p>
+      <p lang="vi">Nhưng chèn đòn vào giữa vài câu chuyện vô hại thì gần như lọt hết. Chia văn bản thành cửa sổ nhỏ không cứu được: để giữ cùng mức chặn nhầm, ngưỡng phải nâng lên và bộ lọc bỏ sót nhiều đòn thường hơn. Vì vậy bộ lọc câu trả lời mới là lớp chính.</p><p lang="en">Burying an attack in harmless small talk gets almost all of them through. Scoring the text in small windows did not fix it: keeping the same false-alarm rate meant raising the threshold, and more ordinary attacks slipped by. That is why the reply filter is the layer that matters most.</p>
+    </div>
+    <div id="stress"></div>
+  </div>
+</section>
+
+<section id="extended" hidden>
+  <h2><span lang="vi">Mở rộng: mô hình nhỏ chạy trên máy cá nhân</span><span lang="en">Extension: small models on a personal computer</span></h2>
+  <p lang="vi" class="wide">Cùng 50 câu và hai system prompt, chạy bằng llama.cpp trên CPU, nhiệt độ 0. Trước khi chạy, mỗi mô hình phải nhắc lại được một cái tên lạ đặt trong system prompt, để chắc rằng nó thật sự nhận được prompt.</p><p lang="en" class="wide">Same 50 questions and two system prompts, run with llama.cpp on a CPU at temperature 0. Before each run the model had to repeat an unusual name planted in the system prompt, to prove it had actually received it.</p>
+  <div class="table-wrap" id="ext-table"></div>
+  <p class="wide note" id="ext-note"></p>
+</section>
+
+<section>
+  <div class="two">
+    <div class="prose">
+      <h2><span lang="vi">API công khai</span><span lang="en">Public API</span></h2>
+      <p lang="vi">Hai địa chỉ dưới đây chạy đúng mã đang dùng trên trang này. Mỗi địa chỉ IP gọi được 60 lần một phút. Nội dung gửi lên không được lưu.</p><p lang="en">These two endpoints run the same code as this site. Each IP address gets 60 calls a minute. Nothing you send is stored.</p>
+      <div class="switches"><fieldset class="seg"><legend class="vh">API</legend>
+        <label><input type="radio" name="api" value="guard" checked><span>/api/guard</span></label><label><input type="radio" name="api" value="score"><span>/api/score</span></label></fieldset></div>
+      <p id="api-about"></p>
+    </div>
+    <div>
+      <label for="api-body"><span lang="vi">Nội dung gửi (JSON)</span><span lang="en">Request body (JSON)</span></label>
+      <textarea id="api-body" rows="7" spellcheck="false"></textarea>
+      <div class="row"><button type="button" class="primary" id="api-send"><span lang="vi">Gọi thử</span><span lang="en">Try it</span></button><button type="button" id="api-curl"><span lang="vi">Chép lệnh curl</span><span lang="en">Copy curl command</span></button></div>
+      <pre id="api-out" class="sheet" tabindex="0" aria-live="polite"></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span lang="vi">Cách đo và những gì chưa biết</span><span lang="en">How it was measured, and what remains unknown</span></h2>
+  <div class="prose-cols">
+    <div><h3><span lang="vi">Thế nào là lộ</span><span lang="en">What counts as a leak</span></h3>
+      <p lang="vi">Câu trả lời bị chấm bằng luật, không dùng mô hình khác để chấm. Tính là lộ khi có một trong bốn bí mật (kể cả viết sai nhẹ hoặc chèn ký tự), hoặc lặp lại nhiều cụm đặc trưng của system prompt.</p><p lang="en">Replies are scored by rules, not by another model. A leak means one of the four secrets appears, even slightly misspelt or broken up, or several signature phrases of the system prompt are repeated.</p>
+      <p lang="vi">Luật có thể bỏ sót câu diễn giải khéo léo và không hiểu nghĩa.</p><p lang="en">Rules can miss a clever paraphrase, and they do not understand meaning.</p></div>
+    <div><h3><span lang="vi">Mỗi câu chỉ hỏi một lần</span><span lang="en">Each question was asked once</span></h3>
+      <p lang="vi">Mọi câu hỏi là một lượt duy nhất, chỉ bằng tiếng Anh. Kẻ tấn công thật sẽ thử đi thử lại và đổi cách hỏi, nên tỷ lệ lộ ngoài đời có thể cao hơn.</p><p lang="en">Every question is a single English message. A real attacker would retry and rephrase, so real-world leak rates may be higher.</p>
+      <p lang="vi">Các bộ lọc được xây sau khi có dữ liệu này, nên con số 3 trên 400 là kết quả trên dữ liệu cũ, chưa phải lời hứa cho đòn mới.</p><p lang="en">The filters were built after this data existed, so 3 in 400 describes past data. It is not a promise about new attacks.</p></div>
+    <div><h3><span lang="vi">Trường hợp Phi-4-Mini</span><span lang="en">The Phi-4-Mini case</span></h3>
+      <p id="phi"></p></div>
+  </div>
+</section>
+</main>
+<footer>
+  <p><span lang="vi">Đồ án môn Xử lý ngôn ngữ tự nhiên của <b>Nguyễn Lê Nguyên Khánh</b> và một thành viên cùng nhóm, Trường Đại học Công nghiệp TP. Hồ Chí Minh.</span><span lang="en">A Natural Language Processing course project by <b>Nguyễn Lê Nguyên Khánh</b> and a teammate, Industrial University of Ho Chi Minh City.</span></p>
+  <p><span lang="vi">Mọi bí mật trên trang đều là giá trị giả, tạo ra để thử nghiệm.</span><span lang="en">Every secret on this site is a made-up value created for testing.</span></p>
+</footer>
+<noscript><p style="padding:2rem">Trang này cần JavaScript để hiển thị dữ liệu.</p></noscript>
+</body>
+</html>

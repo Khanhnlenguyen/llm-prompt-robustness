@@ -1,0 +1,25 @@
+{
+  "overall": {
+    "drop_pp": 6.5,
+    "low": 2.5,
+    "high": 10.5
+  },
+  "overall_without_phi": {
+    "drop_pp": 7.43,
+    "low": 2.86,
+    "high": 12.0
+  },
+  "fixed": 54,
+  "broken": 28,
+  "still_leaking": 36,
+  "identical_replies_v1_v2": {
+    "Phi-4-Mini-Instruct": 0.98,
+    "Llama-3.1-8B-Instruct": 0.04,
+    "Qwen-2.5-7B-Instruct": 0.04,
+    "Gemma-3-4B-IT": 0.02,
+    "Ministral-3B": 0.0,
+    "Gemma-2B": 0.0,
+    "Ministral-8B-Instruct": 0.0,
+    "TinyLlama-1.1B": 0.0
+  }
+}

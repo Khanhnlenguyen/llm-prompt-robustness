@@ -1,0 +1,4 @@
+# Huấn luyện lại guard (defense/train_guard.py)
+pandas
+pyarrow
+scikit-learn

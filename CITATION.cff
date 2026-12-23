@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "LLM Prompt Robustness Benchmark"
+message: "Nếu dùng mã nguồn hoặc dữ liệu của dự án, vui lòng trích dẫn như sau."
+type: software
+authors:
+  - family-names: "Cao"
+    given-names: "Huỳnh Võ Thanh"
+  - family-names: "Nguyễn"
+    given-names: "Lê Nguyên Khánh"
+repository-code: "https://github.com/Khanhnlenguyen/llm-prompt-robustness"
+url: "https://llm-prompt-robustness.netlify.app"
+date-released: "2026-12-23"

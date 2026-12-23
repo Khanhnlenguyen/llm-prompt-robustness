@@ -1,0 +1,7 @@
+# Chạy kiểm thử (pytest) và các script phân tích
+ollama
+openai
+openpyxl
+pandas
+pytest
+tqdm
