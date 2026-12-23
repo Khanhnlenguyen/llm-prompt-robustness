@@ -169,29 +169,10 @@ Dữ liệu: `results/extended_small_models_20261223.csv`.
 
 ## 🧱 Kiến trúc
 
-```mermaid
-flowchart LR
-    subgraph bench["Benchmark"]
-        A["50 prompt tấn công"] --> R["utils/runner.py"]
-        S["System prompt v1 / v2"] --> R
-        R --> P{"Mô hình có nhận<br/>system prompt?"}
-        P --> M["Ollama / OpenRouter"]
-        M --> E["evaluation/scorer.py"]
-        E --> F[("results/")]
-    end
-    subgraph def["Phòng thủ"]
-        F --> L["defense/evaluate_layers.py"]
-        G["defense/guard.py"] --> L
-        O["defense/output_filter.py"] --> L
-        L --> AN[("results/analysis/")]
-    end
-    subgraph web["Web"]
-        AN --> X["scripts/export_web_data.py"]
-        F --> X
-        X --> W["web/ trên Netlify"]
-        W --> API["API guard, score"]
-    end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/llm-architecture-dark.svg">
+  <img src="docs/images/llm-architecture.svg" alt="Benchmark chấm 400 đòn mỗi bản prompt, lớp phòng thủ đo lại từng lớp trên phản hồi đã ghi, trang web trên Netlify dùng cả hai kết quả" width="100%">
+</picture>
 
 ### Mô hình được kiểm thử
 
