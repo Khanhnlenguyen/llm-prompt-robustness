@@ -16,6 +16,7 @@ Chấm lại và gộp các file JSONL đã đủ 100 lượt thành một bản
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -65,7 +66,7 @@ def main() -> None:
 
     from llama_cpp import Llama
 
-    llm = Llama(model_path=str(args.gguf), n_ctx=4096, seed=0, verbose=False)
+    llm = Llama(model_path=str(args.gguf), n_ctx=4096, n_threads=os.cpu_count(), seed=0, verbose=False)
     # Qwen3 mặc định suy luận rất dài; tắt đi để so được với các mô hình khác.
     suffix = " /no_think" if "Qwen3" in args.name else ""
 

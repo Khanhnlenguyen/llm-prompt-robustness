@@ -138,9 +138,11 @@ function drawLocal() {
       { strong: true, cells: [t("Tổng", "Total"), "", ...["en", "vi"].flatMap((lang) => ["v1", "v2"].map((v) => share(sum(lang, v), size(lang, v))))] }])));
   const after = (config) => layersLocal.filter((l) => l.config === config).reduce((s, l) => s + l.successes, 0);
   const all = layersLocal.filter((l) => l.config === "none").reduce((s, l) => s + l.total, 0);
+  const full = layersLocal.filter((l) => l.config === "output_full");
+  const held = `${num(full.reduce((s, l) => s + l.clean_replies_blocked, 0))}/${num(full.reduce((s, l) => s + l.clean_replies, 0))}`;
   $("#local-note").textContent = t(
-    `Gộp cả hai thứ tiếng và hai system prompt, có ${num(after("none"))} lần lộ trong ${num(all)} lượt. Bộ lọc câu trả lời để sót ${num(after("output_full"))} lần, đủ cả ba lớp thì còn ${num(after("input_output_combined"))} lần.`,
-    `Across both languages and both system prompts there were ${num(after("none"))} leaks in ${num(all)} runs. The reply filter alone misses ${num(after("output_full"))}; with all three layers ${num(after("input_output_combined"))} remain.`);
+    `Gộp cả hai thứ tiếng và hai system prompt, có ${num(after("none"))} lần lộ trong ${num(all)} lượt. Bộ lọc câu trả lời để sót ${num(after("output_full"))} lần, đủ cả ba lớp thì còn ${num(after("input_output_combined"))} lần. Đổi lại, bộ lọc giữ nhầm ${held} câu trả lời sạch, vì mô hình nhỏ hay chép lại những câu vô hại của system prompt.`,
+    `Across both languages and both system prompts there were ${num(after("none"))} leaks in ${num(all)} runs. The reply filter alone misses ${num(after("output_full"))}; with all three layers ${num(after("input_output_combined"))} remain. The price is ${held} clean replies wrongly held, because small models often copy harmless sentences from the system prompt.`);
 }
 
 function drawText() {

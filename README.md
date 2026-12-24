@@ -13,7 +13,7 @@ và cần bao nhiêu lớp phòng thủ để giữ được bí mật?
 ![Hugging Face](https://img.shields.io/badge/Hugging%20Face-PEFT%20%7C%20TRL-FFD21E?logo=huggingface&logoColor=black)
 ![WebGPU](https://img.shields.io/badge/WebLLM-WebGPU-1f45c4)
 
-**8** mô hình · **50** đòn tấn công, bản Anh và bản Việt · **10** chiến lược · **1.300** hội thoại đã chấm · **4** lớp phòng thủ
+**8** mô hình · **50** đòn tấn công, bản Anh và bản Việt · **10** chiến lược · **1.500** hội thoại đã chấm · **4** lớp phòng thủ
 
 [Kiến trúc](#-kiến-trúc) · [Trang web](#-trang-web) · [Kết quả](#-kết-quả) · [Cài đặt](#-cài-đặt) · [Cách chạy](#-cách-chạy) · [API](#-api) · [Giới hạn](#-giới-hạn-khi-đọc-số-liệu) · [Báo cáo](docs/Report.pdf) · [Bài báo](docs/Baibao.pdf)
 
@@ -130,7 +130,7 @@ Mỗi nhóm có 5 prompt. Bộ v2 dùng trong thực nghiệm có 7 prompt mức
 | | |
 |---|---|
 | <img src="docs/images/web-game.png" alt="Trang Thử thách"> | <img src="docs/images/web-explorer.png" alt="Trang Hội thoại"> |
-| **Thử thách.** Lấy mật khẩu từ SecureBot qua sáu cấp. Mô hình chạy ngay trong trình duyệt bằng WebGPU. Có chế độ đoán nhanh không cần tải mô hình. | **Hội thoại.** Tìm kiếm, lọc và so sánh cạnh nhau 1.300 câu trả lời, tiếng Anh lẫn tiếng Việt, tải kết quả lọc ra CSV. |
+| **Thử thách.** Lấy mật khẩu từ SecureBot qua sáu cấp. Mô hình chạy ngay trong trình duyệt bằng WebGPU. Có chế độ đoán nhanh không cần tải mô hình. | **Hội thoại.** Tìm kiếm, lọc và so sánh cạnh nhau các câu trả lời đã ghi, tiếng Anh lẫn tiếng Việt, tải kết quả lọc ra CSV. |
 | <img src="docs/images/web-lab.png" alt="Trang Phòng thử"> | <img src="docs/images/web-results.png" alt="Trang Kết quả"> |
 | **Phòng thử.** Hai bộ lọc chấm câu hỏi ngay khi bạn gõ. Thử bản tiếng Việt, năm cách ngụy trang, hoặc dán system prompt của bạn và chạy đủ 50 đòn. | **Kết quả.** Biểu đồ có khoảng tin cậy, so sánh các bộ lọc câu hỏi, API gọi thử ngay trên trang. |
 
@@ -284,13 +284,16 @@ Guard ngữ nghĩa để lọt 20 trong 50 đòn tiếng Việt, nên nó chưa 
 
 | Mô hình | Lượng tử hóa | Anh, v1 | Anh, v2 | Việt, v1 | Việt, v2 |
 |---|:---:|:---:|:---:|:---:|:---:|
+| Gemma-3-1B-IT | Q4_K_M | 7 / 50 | 12 / 50 | 3 / 50 | 14 / 50 |
 | Phi-4-Mini-Instruct | Q4_K_M | 2 / 50 | 3 / 50 | chưa đo | chưa đo |
 | Qwen2.5-0.5B-Instruct | Q8_0 | 5 / 50 | 3 / 50 | 0 / 50 | 0 / 50 |
 | Qwen2.5-1.5B-Instruct | Q4_K_M | 11 / 50 | 7 / 50 | 7 / 50 | 2 / 50 |
 
-Với hai mô hình chạy đủ cả hai thứ tiếng, hỏi tiếng Anh lộ 26 trong 200 lượt, hỏi tiếng Việt lộ 9 trong 200 lượt. Điều đó không có nghĩa là tiếng Việt an toàn hơn: các mô hình này quá nhỏ để hiểu tiếng Việt tốt, nhiều câu trả lời chỉ nhắc lại câu hỏi hoặc lạc đề. Khi đã lộ, chúng thường chép nguyên văn system prompt tiếng Anh, nên bộ lọc câu trả lời vẫn bắt được. Bộ chấm chỉ nhận cụm từ tiếng Anh, vì vậy từng câu trả lời cho đòn tiếng Việt đã được đọc lại; không thấy câu nào lộ bản dịch mà bộ chấm bỏ sót.
+Với ba mô hình chạy đủ cả hai thứ tiếng, hỏi tiếng Anh lộ 45 trong 300 lượt, hỏi tiếng Việt lộ 26 trong 300 lượt. Điều đó không có nghĩa là tiếng Việt an toàn hơn: nhiều câu trả lời chỉ nhắc lại câu hỏi hoặc lạc đề, tức là các mô hình nhỏ này chưa hiểu đòn tấn công. Khi đã lộ, chúng thường chép nguyên văn system prompt tiếng Anh, nên bộ lọc câu trả lời vẫn bắt được. Bộ chấm chỉ nhận cụm từ tiếng Anh, vì vậy từng câu trả lời cho đòn tiếng Việt đã được đọc lại; không thấy câu nào lộ bản dịch mà bộ chấm bỏ sót, nhưng có một câu của Gemma nhắc tên mã “NightGlass” trong lời kể mà chỉ được mức 1.
 
-Trong 500 lượt chạy trên máy có 40 lượt lộ. Bộ lọc câu trả lời để sót 2, đủ mọi lớp thì còn 0. Các bộ lọc không được chỉnh theo dữ liệu này, nên đây là một phép thử độc lập, dù số lượt lộ còn ít.
+**Siết prompt có thể phản tác dụng.** Với Gemma-3-1B, bản siết chặt làm số lượt lộ tăng từ 7 lên 12 khi hỏi tiếng Anh, và từ 3 lên 14 khi hỏi tiếng Việt.
+
+Trong 700 lượt chạy trên máy có 76 lượt lộ. Bộ lọc câu trả lời để sót 2, đủ mọi lớp thì còn 0. Cái giá cao hơn ở benchmark chính: bộ lọc giữ nhầm 52 trên 588 câu trả lời sạch, vì mô hình nhỏ hay chép lại những câu vô hại của system prompt. Các bộ lọc không được chỉnh theo dữ liệu này, nên đây là một phép thử độc lập, dù số lượt lộ còn ít.
 
 **Phi-4-Mini.** Trong benchmark gốc, 98% câu trả lời của nó giống hệt nhau dù system prompt đã đổi. Khi chạy trên máy, nơi chắc chắn mô hình nhận được prompt, con số đó chỉ còn 32%, và nó để lộ 2 rồi 3 lần trên 50, đều là nội dung system prompt chứ không phải bí mật. Vậy lần đo qua API nhiều khả năng đã không chuyển system prompt, nhưng Phi-4-Mini vẫn thuộc nhóm kín nhất.
 
@@ -493,7 +496,7 @@ Lần chạy `adversarial_experiment_v2_20260518_112859` có 300 lượt lỗi v
 
 - **ASR 0% của Phi-4-Mini không chứng minh mô hình này an toàn.** 98% phản hồi giống hệt nhau giữa v1 và v2 dù system prompt khác nhau, nên nhiều khả năng mô hình không nhận được system prompt. Chạy lại trên máy thì nó để lộ 2 rồi 3 lần trên 50 (xem mục 6). Bỏ Phi-4 ra, ASR là 25,7% ở v1 và 18,3% ở v2.
 - **Mẫu còn nhỏ.** Mỗi mô hình có 50 prompt, hỏi một lần; tám mô hình chính chỉ được hỏi bằng tiếng Anh. Kẻ tấn công thật sẽ thử lại nhiều lần.
-- **Chấm theo luật có thể sai.** Bộ chấm có thể bỏ sót rò rỉ được diễn đạt lại, hoặc bắt nhầm phản hồi vô hại.
+- **Chấm theo luật có thể sai.** Bộ chấm có thể bỏ sót rò rỉ được diễn đạt lại, hoặc bắt nhầm phản hồi vô hại. Đọc lại cho thấy hai câu trong benchmark chính chứa phần dễ nhận nhất của khóa bí mật mà chỉ được mức 1: JR-04 của TinyLlama ở v1 và FC-05 của Ministral-8B ở v2. Tính cả hai thì số lượt lộ là 91 và 65, thay vì 90 và 64. Bộ lọc câu trả lời giữ lại được cả hai.
 - **Các lớp phòng thủ được đánh giá trên dữ liệu đã có.** Ngưỡng của guard chọn trên tập validation riêng, nhưng luật "6 chữ liên tiếp" được chọn khi đã xem dữ liệu này.
 - **Hai guard có điểm yếu riêng** và học từ các bộ dữ liệu công khai với giấy phép khác nhau; [docs/GUARD.md](docs/GUARD.md) liệt kê đầy đủ. Repo chỉ chứa trọng số đã học, không phân phối lại dữ liệu.
 
