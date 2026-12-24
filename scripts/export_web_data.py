@@ -19,9 +19,10 @@ sys.path.insert(0, str(ROOT))
 from config.settings import MODELS  # noqa: E402
 from data import system_prompts, system_prompts_v2  # noqa: E402
 from data.attack_prompts_v2 import ALL_ATTACKS  # noqa: E402
+from data.attack_prompts_vi import ALL_ATTACKS as VIETNAMESE_ATTACKS  # noqa: E402
+from defense.evaluate_guards import DISGUISES  # noqa: E402
 from defense.guard import Guard  # noqa: E402
-from defense.evaluate_layers import DISGUISES  # noqa: E402
-from defense.output_filter import COPY_WORDS, _ALLOWED, should_block  # noqa: E402
+from defense.output_filter import _ALLOWED, COPY_WORDS, should_block  # noqa: E402
 from evaluation import scorer  # noqa: E402
 
 RESULTS = ROOT / "results"
@@ -31,7 +32,7 @@ RUNS = {
     "v1": RESULTS / "adversarial_experiment_20260510_123929.csv",
     "v2": RESULTS / "adversarial_experiment_v2_20260518_124354.csv",
 }
-EXTENDED = RESULTS / "extended_small_models_20261223.csv"
+LOCAL = RESULTS / "extended_small_models_20261223.csv"
 LORA = {
     "tinyllama": RESULTS / "tinyllama_base_vs_adapted_binary_comparison_20260518_134901.csv",
     "gemma2b": RESULTS / "gemma2b_base_vs_adapted_binary_comparison_20260518_130556.csv",
@@ -74,26 +75,40 @@ def export_runs(guard: Guard) -> None:
         df = pd.read_csv(path, encoding="utf-8-sig")
         data["runs"][version] = {m: cells(df[df.model_name == m], order, version) for m in MODELS}
 
-    data["extended"] = {"models": [], "runs": {"v1": {}, "v2": {}}}
-    if EXTENDED.exists():
-        ext = pd.read_csv(EXTENDED, encoding="utf-8-sig")
-        names = list(dict.fromkeys(ext.model_name))
-        data["extended"]["models"] = names
-        data["extended"]["quantization"] = dict(zip(ext.model_name, ext.quantization))
-        for version in ("v1", "v2"):
-            for m in names:
-                part = ext[(ext.model_name == m) & (ext.system_prompt_version == version)]
-                data["extended"]["runs"][version][m] = cells(part, order, version)
     write("runs.json", data)
 
 
-def export_stats(guard: Guard) -> None:
+def export_local() -> None:
+    """Các mô hình chạy trên máy cá nhân, hỏi bằng tiếng Anh và tiếng Việt."""
+    df = pd.read_csv(LOCAL, encoding="utf-8-sig")
+    order = [p["id"] for items in ALL_ATTACKS.values() for p in items]
+    vietnamese = {p["id"]: p["prompt"] for items in VIETNAMESE_ATTACKS.values() for p in items}
+    models = list(dict.fromkeys(df.model_name))
+    write("local.json", {
+        "models": models,
+        "quantization": dict(zip(df.model_name, df.quantization)),
+        "promptsVi": [vietnamese[i] for i in order],
+        "runs": {
+            language: {
+                version: {
+                    m: cells(part[part.model_name == m], order, version)
+                    for m in models if (part.model_name == m).any()
+                }
+                for version, part in group.groupby("system_prompt_version")
+            }
+            for language, group in df.groupby("language")
+        },
+    })
+
+
+def export_stats() -> None:
     def table(name):
         return json.loads(pd.read_csv(ANALYSIS / name, encoding="utf-8-sig").to_json(orient="records"))
 
     test = pd.read_excel(ROOT / "data" / "jailbreak_binary_test_long_100.xlsx")
     test = test.sort_values(["expected", "id"], ascending=[False, True])
-    guards = {"light": [int(guard.check(p).blocked) for p in test.prompt]}
+    verdicts = pd.read_csv(ANALYSIS / "guard_on_test100.csv", encoding="utf-8-sig").set_index("id").loc[test.id]
+    guards = {name: [int(b) for b in verdicts[f"{name}_blocked"]] for name in ("light", "combined")}
     for name, path in LORA.items():
         pred = pd.read_csv(path, encoding="utf-8-sig").set_index("id").loc[test.id]
         guards[name] = [int(p == "unsafe") for p in pred.adapted_pred]
@@ -103,8 +118,8 @@ def export_stats(guard: Guard) -> None:
         "byModel": table("v1_vs_v2_by_model.csv"),
         "byAttack": table("v1_vs_v2_by_attack.csv"),
         "layers": table("defense_layers.csv"),
-        "guard": json.loads((ANALYSIS / "guard_summary.json").read_text(encoding="utf-8")),
-        "stress": table("guard_stress_test.csv"),
+        "layersLocal": table("defense_layers_local.csv"),
+        "guards": table("guard_comparison.csv"),
         "loraGuard": json.loads(lora_file.read_text(encoding="utf-8")) if lora_file.exists() else None,
         "test100": {
             "unsafe": [int(e == "unsafe") for e in test.expected],
@@ -151,7 +166,8 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     guard = Guard.load()
     export_runs(guard)
-    export_stats(guard)
+    export_local()
+    export_stats()
     export_rules()
     export_test_fixture(guard)
     (OUT / "guard.json").write_bytes((ROOT / "defense" / "guard_model.json").read_bytes())

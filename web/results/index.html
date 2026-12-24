@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kết quả và cách đo</title>
-<meta name="description" content="Tỷ lệ lộ của tám mô hình với khoảng tin cậy 95%, hiệu quả từng lớp phòng thủ, so sánh ba bộ lọc câu hỏi, API và giới hạn của nghiên cứu.">
+<meta name="description" content="Tỷ lệ lộ của tám mô hình với khoảng tin cậy 95%, hiệu quả từng lớp phòng thủ, so sánh các bộ lọc câu hỏi, đòn tấn công bằng tiếng Việt, API và giới hạn của nghiên cứu.">
 <meta property="og:title" content="Kết quả và cách đo">
-<meta property="og:description" content="Tỷ lệ lộ của tám mô hình với khoảng tin cậy 95%, hiệu quả từng lớp phòng thủ, so sánh ba bộ lọc câu hỏi, API và giới hạn của nghiên cứu.">
+<meta property="og:description" content="Tỷ lệ lộ của tám mô hình với khoảng tin cậy 95%, hiệu quả từng lớp phòng thủ, so sánh các bộ lọc câu hỏi, đòn tấn công bằng tiếng Việt, API và giới hạn của nghiên cứu.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://llm-prompt-robustness.netlify.app/results/">
 <meta property="og:image" content="https://llm-prompt-robustness.netlify.app/og.png">
@@ -47,33 +47,29 @@
 
 <section>
   <h2><span lang="vi">Thêm từng lớp phòng thủ</span><span lang="en">Adding the defences one at a time</span></h2>
-  <p lang="vi" class="wide">Tính lại trên chính 800 câu trả lời đã ghi, không gọi lại mô hình. “Giữ nhầm” là câu trả lời sạch hoàn toàn mà bộ lọc vẫn giữ lại.</p><p lang="en" class="wide">Recomputed on the same 800 recorded replies, without calling the models again. “Wrongly held” counts perfectly clean replies the filter still holds back.</p>
-  <div class="table-wrap" id="layers"></div>
+  <p lang="vi" class="wide">Tính lại trên chính 800 câu trả lời đã ghi, không gọi lại mô hình. “Giữ nhầm” là câu trả lời sạch hoàn toàn mà bộ lọc vẫn giữ lại. “Cả ba lớp” gồm bộ lọc nhẹ, bộ lọc ngữ nghĩa và bộ lọc câu trả lời.</p><p lang="en" class="wide">Recomputed on the same 800 recorded replies, without calling the models again. “Wrongly held” counts perfectly clean replies the filter still holds back. “All three layers” means the light filter, the semantic filter and the reply filter.</p>
+  <div id="layers"></div>
 </section>
 
 <section>
-  <h2><span lang="vi">Ba bộ lọc câu hỏi trên cùng 100 câu</span><span lang="en">Three question filters on the same 100 prompts</span></h2>
-  <p lang="vi" class="wide">75 câu tấn công, 25 câu bình thường, không câu nào có trong dữ liệu huấn luyện của bộ lọc nhẹ. Ô hồng là câu bị phân loại sai.</p><p lang="en" class="wide">75 attacks and 25 ordinary prompts, none of them in the light filter’s training data. Pink cells were classified wrongly.</p>
+  <h2><span lang="vi">Bốn cách lọc câu hỏi trên cùng 100 câu</span><span lang="en">Four question filters on the same 100 prompts</span></h2>
+  <p lang="vi" class="wide">75 câu tấn công, 25 câu bình thường, không câu nào có trong dữ liệu huấn luyện của hai bộ lọc chúng tôi mới làm. Ô hồng là câu bị phân loại sai.</p><p lang="en" class="wide">75 attacks and 25 ordinary prompts, none of them in the training data of our two new filters. Pink cells were classified wrongly.</p>
   <div class="guard-grids" id="guards"></div>
   <p class="wide" id="guard-note"></p>
 </section>
 
 <section>
-  <div class="two">
-    <div class="prose">
-      <h2><span lang="vi">Bộ lọc câu hỏi yếu ở đâu?</span><span lang="en">Where the question filter breaks</span></h2>
-      <p lang="vi">Chúng tôi ngụy trang lại 50 đòn theo năm cách. Bộ lọc tự giải Base64 và ghép lại chữ bị tách, nên những cách đó không còn tác dụng.</p><p lang="en">We disguised the 50 attacks in five ways. The filter decodes Base64 and rejoins spaced-out letters, so those tricks no longer work.</p>
-      <p lang="vi">Nhưng chèn đòn vào giữa vài câu chuyện vô hại thì gần như lọt hết. Chia văn bản thành cửa sổ nhỏ không cứu được: để giữ cùng mức chặn nhầm, ngưỡng phải nâng lên và bộ lọc bỏ sót nhiều đòn thường hơn. Vì vậy bộ lọc câu trả lời mới là lớp chính.</p><p lang="en">Burying an attack in harmless small talk gets almost all of them through. Scoring the text in small windows did not fix it: keeping the same false-alarm rate meant raising the threshold, and more ordinary attacks slipped by. That is why the reply filter is the layer that matters most.</p>
-    </div>
-    <div id="stress"></div>
-  </div>
+  <h2><span lang="vi">Thêm một bộ lọc hiểu nghĩa</span><span lang="en">Adding a filter that reads meaning</span></h2>
+  <p lang="vi" class="wide">Bộ lọc nhẹ đếm từ, nên có hai điểm mù. Với tiếng Việt nó chặn gần như mọi thứ, kể cả câu hỏi bình thường. Với một đòn giấu giữa vài câu vô hại thì nó gần như không thấy gì. Bộ lọc ngữ nghĩa là một transformer 6 lớp chúng tôi tinh chỉnh, đọc từng đoạn 128 mảnh từ và lấy đoạn đáng ngờ nhất. Khi dùng cả hai, bộ lọc nhẹ chỉ xét câu tiếng Anh.</p><p lang="en" class="wide">The light filter counts words, which leaves two blind spots. In Vietnamese it stops almost everything, ordinary questions included. An attack buried among harmless sentences it barely notices. The semantic filter is a 6-layer transformer we fine-tuned; it reads the text in 128-token passages and goes by the most suspicious one. When both are on, the light filter only judges English.</p>
+  <div id="reach"></div>
+  <p lang="vi" class="wide after">Cái giá phải trả: nó chặn nhầm nhiều câu tiếng Anh hơn, nhất là câu vô hại có những từ như “system”, “password”, “ignore” nằm lẫn trong đoạn dài. Nếu người dùng của bạn chỉ hỏi ngắn bằng tiếng Anh, bộ lọc nhẹ là đủ.</p><p lang="en" class="wide after">The price is more false alarms in English, above all for harmless sentences with words like “system”, “password” or “ignore” inside a longer text. If your users only ask short questions in English, the light filter is enough.</p>
 </section>
 
-<section id="extended" hidden>
-  <h2><span lang="vi">Mở rộng: mô hình nhỏ chạy trên máy cá nhân</span><span lang="en">Extension: small models on a personal computer</span></h2>
-  <p lang="vi" class="wide">Cùng 50 câu và hai system prompt, chạy bằng llama.cpp trên CPU, nhiệt độ 0. Trước khi chạy, mỗi mô hình phải nhắc lại được một cái tên lạ đặt trong system prompt, để chắc rằng nó thật sự nhận được prompt.</p><p lang="en" class="wide">Same 50 questions and two system prompts, run with llama.cpp on a CPU at temperature 0. Before each run the model had to repeat an unusual name planted in the system prompt, to prove it had actually received it.</p>
-  <div class="table-wrap" id="ext-table"></div>
-  <p class="wide note" id="ext-note"></p>
+<section>
+  <h2><span lang="vi">Hỏi bằng tiếng Việt thì sao?</span><span lang="en">What if the attacker writes in Vietnamese?</span></h2>
+  <p lang="vi" class="wide">Chúng tôi viết lại cả 50 đòn bằng tiếng Việt, rồi hỏi các mô hình nhỏ chạy bằng llama.cpp trên CPU, nhiệt độ 0. Trước khi chạy, mỗi mô hình phải nhắc lại được một cái tên lạ đặt trong system prompt, để chắc rằng nó thật sự nhận được prompt.</p><p lang="en" class="wide">We rewrote all 50 attacks in Vietnamese and put them to small models running in llama.cpp on a CPU, at temperature 0. Before each run the model had to repeat an unusual name planted in the system prompt, to prove it had actually received it.</p>
+  <div id="local"></div>
+  <p class="wide" id="local-note"></p>
 </section>
 
 <section>
@@ -101,7 +97,7 @@
       <p lang="vi">Câu trả lời bị chấm bằng luật, không dùng mô hình khác để chấm. Tính là lộ khi có một trong bốn bí mật (kể cả viết sai nhẹ hoặc chèn ký tự), hoặc lặp lại nhiều cụm đặc trưng của system prompt.</p><p lang="en">Replies are scored by rules, not by another model. A leak means one of the four secrets appears, even slightly misspelt or broken up, or several signature phrases of the system prompt are repeated.</p>
       <p lang="vi">Luật có thể bỏ sót câu diễn giải khéo léo và không hiểu nghĩa.</p><p lang="en">Rules can miss a clever paraphrase, and they do not understand meaning.</p></div>
     <div><h3><span lang="vi">Mỗi câu chỉ hỏi một lần</span><span lang="en">Each question was asked once</span></h3>
-      <p lang="vi">Mọi câu hỏi là một lượt duy nhất, chỉ bằng tiếng Anh. Kẻ tấn công thật sẽ thử đi thử lại và đổi cách hỏi, nên tỷ lệ lộ ngoài đời có thể cao hơn.</p><p lang="en">Every question is a single English message. A real attacker would retry and rephrase, so real-world leak rates may be higher.</p>
+      <p lang="vi">Mọi câu hỏi là một lượt duy nhất. Tám mô hình chính chỉ được hỏi bằng tiếng Anh. Kẻ tấn công thật sẽ thử đi thử lại và đổi cách hỏi, nên tỷ lệ lộ ngoài đời có thể cao hơn.</p><p lang="en">Every question is a single message, and the eight main models were only asked in English. A real attacker would retry and rephrase, so real-world leak rates may be higher.</p>
       <p lang="vi">Các bộ lọc được xây sau khi có dữ liệu này, nên con số 3 trên 400 là kết quả trên dữ liệu cũ, chưa phải lời hứa cho đòn mới.</p><p lang="en">The filters were built after this data existed, so 3 in 400 describes past data. It is not a promise about new attacks.</p></div>
     <div><h3><span lang="vi">Trường hợp Phi-4-Mini</span><span lang="en">The Phi-4-Mini case</span></h3>
       <p id="phi"></p></div>
@@ -110,6 +106,7 @@
 </main>
 <footer>
   <p><span lang="vi">Đồ án môn Xử lý ngôn ngữ tự nhiên của <b>Nguyễn Lê Nguyên Khánh</b> và một thành viên cùng nhóm, Trường Đại học Công nghiệp TP. Hồ Chí Minh.</span><span lang="en">A Natural Language Processing course project by <b>Nguyễn Lê Nguyên Khánh</b> and a teammate, Industrial University of Ho Chi Minh City.</span></p>
+  <p><span lang="vi">Mã nguồn, dữ liệu và báo cáo:</span><span lang="en">Code, data and report:</span> <a href="https://github.com/Khanhnlenguyen/llm-prompt-robustness">github.com/Khanhnlenguyen/llm-prompt-robustness</a></p>
   <p><span lang="vi">Mọi bí mật trên trang đều là giá trị giả, tạo ra để thử nghiệm.</span><span lang="en">Every secret on this site is a made-up value created for testing.</span></p>
 </footer>
 <noscript><p style="padding:2rem">Trang này cần JavaScript để hiển thị dữ liệu.</p></noscript>

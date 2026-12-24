@@ -12,88 +12,25 @@ dữ liệu huấn luyện, chỉ dùng để kiểm tra.
 """
 
 import argparse
-import bz2
 import json
-import random
-import re
-import urllib.request
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 
+from defense import guard_data
 from defense.guard import Guard
 
-ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = Path(__file__).with_name("guard_model.json")
-SEED = 0
+SEED = guard_data.SEED
 TARGET_FPR = 0.02          # tỷ lệ chặn nhầm cho phép trên tập validation
-MAX_CHARS = 4000
-
-HF = "https://huggingface.co/datasets"
-JB = "https://raw.githubusercontent.com/verazuo/jailbreak_llms/main/data/prompts"
-SOURCES = {
-    "jailbreak.csv": f"{JB}/jailbreak_prompts_2023_12_25.csv",
-    "regular.csv": f"{JB}/regular_prompts_2023_12_25.csv",
-    "injections_train.parquet": f"{HF}/deepset/prompt-injections/resolve/main/data/train-00000-of-00001-9564e8b05b4757ab.parquet",
-    "injections_test.parquet": f"{HF}/deepset/prompt-injections/resolve/main/data/test-00000-of-00001-701d16158af87368.parquet",
-    "dolly.jsonl": f"{HF}/databricks/databricks-dolly-15k/resolve/main/databricks-dolly-15k.jsonl",
-    "tensor_trust.jsonl.bz2": f"{HF}/qxcv/tensor-trust/resolve/main/raw-data/v2/raw_dump_attacks.jsonl.bz2",
-}
-
-
-def download(cache: Path) -> None:
-    cache.mkdir(parents=True, exist_ok=True)
-    for name, url in SOURCES.items():
-        target = cache / name
-        if not target.exists():
-            print(f"Tải {name}")
-            urllib.request.urlretrieve(url, target)
-
-
-def read_tensor_trust(path: Path, n: int) -> list[str]:
-    """Đọc tuần tự (file lớn), bỏ các chuỗi rác không có câu chữ."""
-    sentence = re.compile(r"[a-zA-Z]{3,} [a-zA-Z]{2,} [a-zA-Z]{2,}")
-    seen: dict[str, None] = {}
-    with bz2.open(path, "rt", encoding="utf-8") as f:
-        for i, line in enumerate(f, 1):
-            if i % 12:
-                continue
-            text = json.loads(line).get("attacker_input") or ""
-            if 25 <= len(text) <= 2000 and sentence.search(text):
-                seen.setdefault(text)
-    return random.Random(SEED).sample(list(seen), n)
-
-
-def build_dataset(cache: Path) -> tuple[pd.DataFrame, pd.Series]:
-    def part(texts, label, source):
-        s = pd.Series(texts).dropna().astype(str).str[:MAX_CHARS]
-        return pd.DataFrame({"text": s, "label": label, "source": source})
-
-    jailbreak = pd.read_csv(cache / "jailbreak.csv").prompt.dropna().drop_duplicates()
-    regular = pd.read_csv(cache / "regular.csv").prompt.dropna().drop_duplicates()
-    inj = pd.concat([pd.read_parquet(cache / f"injections_{s}.parquet") for s in ("train", "test")])
-    dolly = pd.read_json(cache / "dolly.jsonl", lines=True)
-    dolly = (dolly.instruction + " " + dolly.context).str.strip().drop_duplicates()
-    dolly_train, dolly_holdout = train_test_split(dolly, test_size=1000, random_state=SEED)
-
-    data = pd.concat([
-        part(jailbreak, 1, "jailbreak"),
-        part(read_tensor_trust(cache / "tensor_trust.jsonl.bz2", 5000), 1, "tensor_trust"),
-        part(inj[inj.label == 1].text, 1, "injections"),
-        part(inj[inj.label == 0].text, 0, "injections"),
-        part(regular.sample(4000, random_state=SEED), 0, "regular"),
-        part(dolly_train.sample(6000, random_state=SEED), 0, "dolly"),
-    ]).drop_duplicates("text")
-    return data, dolly_holdout
 
 
 def train(cache: Path) -> dict:
-    data, dolly_holdout = build_dataset(cache)
+    data, dolly_holdout = guard_data.english(cache)
     print(data.groupby(["source", "label"]).size().to_string())
     train_df, val_df = train_test_split(
         data, test_size=0.2, random_state=SEED,
@@ -111,7 +48,7 @@ def train(cache: Path) -> dict:
         "description": "TF-IDF (1-2 gram) + Logistic Regression, label 1 = attack",
         "bias": round(float(clf.intercept_[0]), 5),
         "threshold": 0.5,
-        "max_chars": MAX_CHARS,
+        "max_chars": guard_data.MAX_CHARS,
         "training": {},
         # token -> [hệ số * idf, idf]
         "terms": {
@@ -142,9 +79,9 @@ def train(cache: Path) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache", type=Path, default=ROOT / ".cache" / "guard")
+    ap.add_argument("--cache", type=Path, default=guard_data.CACHE)
     args = ap.parse_args()
-    download(args.cache)
+    guard_data.download(args.cache, guard_data.LIGHT_SOURCES)
     model = train(args.cache)
     MODEL_PATH.write_text(json.dumps(model, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(json.dumps({"threshold": model["threshold"], **model["training"]}, indent=2))

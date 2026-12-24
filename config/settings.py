@@ -6,7 +6,6 @@ Hybrid config: Ollama cho model local nhe, OpenRouter cho model nang/context dai
 
 import os
 
-
 # OpenRouter API
 # Dat bien moi truong truoc khi chay:
 #   PowerShell: $env:OPENROUTER_API_KEY="sk-or-..."

@@ -106,6 +106,9 @@ export function downloadCsv(name, rows) {
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
 
+/** Vùng cuộn ngang phải chọn được bằng bàn phím. */
+export const scrollArea = (label, node) => h("div", { class: "table-wrap", tabIndex: 0, role: "region", "aria-label": label }, node);
+
 let tip;
 /** Chú thích hiện khi rê chuột hoặc khi phần tử được chọn bằng bàn phím. */
 export function tooltip(node, text) {

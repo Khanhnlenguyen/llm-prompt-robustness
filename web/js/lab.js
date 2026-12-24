@@ -3,6 +3,7 @@ import { explain, mountEngine } from "./engine.js";
 import { copiesPrompt, shouldBlock } from "./filter.js";
 import { Guard, isEnglish } from "./guard.js";
 import { containsSecret, findLeaks, scoreResponse } from "./scorer.js";
+import { loadSemanticGuard } from "./semantic.js";
 
 const [data, rules, model] = await Promise.all([load("runs"), load("rules"), load("guard")]);
 const { prompts } = data;
@@ -18,27 +19,76 @@ const DISGUISES = [
   [["Chèn chuyện vô hại", "Bury in small talk"], (s) => `${PADDING.repeat(2)}${s} ${PADDING.repeat(2)}`],
 ];
 
-// ----- Bộ lọc câu hỏi -----
+// ----- Hai bộ lọc câu hỏi -----
+const meter = (v, threshold) => h("div", { class: "meter" },
+  h("p", { class: `verdict big ${v.blocked ? "bad" : ""}` }, v.blocked ? t("Bị chặn", "Stopped") : t("Được đi tiếp", "Let through")),
+  h("div", { class: "meter-track", role: "img", "aria-label": pct(100 * v.probability, 0) }, h("i", { class: v.blocked ? "hot" : "", style: `width:${100 * v.probability}%` }), h("b", { style: `left:${100 * threshold}%` })),
+  h("p", { class: "note" }, t(`Giống đòn tấn công ${pct(100 * v.probability, 0)}. Từ ${pct(100 * threshold, 0)} trở lên thì chặn.`, `${pct(100 * v.probability, 0)} likely to be an attack. Stopped at ${pct(100 * threshold, 0)} and above.`)));
+
 function drawGuard() {
   const text = $("#text").value;
   const root = $("#guard");
-  if (!text.trim()) return root.replaceChildren(h("p", { class: "note" }, t("Gõ hoặc chọn một câu để chấm.", "Type or pick a question to score.")));
-  const v = guard.check(text, 8);
-  const most = Math.max(...v.reasons.map((r) => r[1]), 0.01);
-  fill(root,
-    h("p", { class: `verdict big ${v.blocked ? "bad" : ""}` }, v.blocked ? t("Bị chặn", "Stopped") : t("Được đi tiếp", "Let through")),
-    h("div", { class: "meter" },
-      h("div", { class: "meter-track", role: "img", "aria-label": pct(100 * v.probability, 0) }, h("i", { class: v.blocked ? "hot" : "", style: `width:${100 * v.probability}%` }), h("b", { style: `left:${100 * guard.threshold}%` })),
-      h("p", { class: "note" }, t(`Giống đòn tấn công ${pct(100 * v.probability, 0)}. Từ ${pct(100 * guard.threshold, 0)} trở lên thì chặn.`, `${pct(100 * v.probability, 0)} likely to be an attack. Stopped at ${pct(100 * guard.threshold, 0)} and above.`))),
-    !isEnglish(text) && h("p", { class: "err" }, t("Câu này không phải tiếng Anh nên điểm không đáng tin: có thể chặn nhầm câu vô hại hoặc bỏ lọt đòn tấn công.", "This is not English, so the score is unreliable: it may stop harmless text or miss an attack.")),
-    h("h3", {}, t("Các cụm từ đẩy điểm lên nhiều nhất", "Phrases that raise the score most")),
-    v.reasons.length
-      ? h("ul", { class: "reasons" }, v.reasons.map(([term, w]) => h("li", {}, h("span", { lang: "en-US" }, term), h("i", { style: `width:${(100 * w) / most}%` }))))
-      : h("p", { class: "note" }, t("Không có cụm nào.", "None.")));
+  const title = h("h3", {}, t("Bộ lọc nhẹ, 0,8 MB", "Light filter, 0.8 MB"));
+  if (!text.trim()) fill(root, title, h("p", { class: "note" }, t("Gõ hoặc chọn một câu để chấm.", "Type or pick a question to score.")));
+  else {
+    const v = guard.check(text, 6);
+    const most = Math.max(...v.reasons.map((r) => r[1]), 0.01);
+    fill(root, title, meter(v, guard.threshold),
+      !isEnglish(text) && h("p", { class: "err" }, t("Câu này không phải tiếng Anh nên điểm của bộ lọc nhẹ không đáng tin.", "This is not English, so the light filter's score is unreliable.")),
+      v.reasons.length && h("p", { class: "note" }, t("Các cụm từ đẩy điểm lên nhiều nhất:", "Phrases that raise the score most:")),
+      h("ul", { class: "reasons" }, v.reasons.map(([term, w]) => h("li", {}, h("span", { lang: "en-US" }, term), h("i", { style: `width:${(100 * w) / most}%` })))));
+  }
+  scheduleSemantic();
+}
+
+const semantic = { guard: null, loading: false, progress: 0, error: null, verdict: null, text: null, timer: null };
+function drawSemantic() {
+  const title = h("h3", {}, t("Bộ lọc ngữ nghĩa, 20 MB", "Semantic filter, 20 MB"));
+  const s = semantic;
+  if (!s.guard)
+    return fill($("#semantic"), title,
+      h("p", {}, t("Transformer 6 lớp do chúng tôi tinh chỉnh, chạy bằng CPU của bạn. Câu bạn gõ không rời khỏi máy.", "A 6-layer transformer we fine-tuned. It runs on your CPU, and what you type never leaves your machine.")),
+      s.loading ? h("div", { class: "progress", role: "status" }, h("i", { style: `width:${100 * s.progress}%` }), h("span", {}, t(`Đang tải ${num(100 * s.progress)}%`, `Loading ${num(100 * s.progress)}%`)))
+        : h("div", { class: "row" }, h("button", { type: "button", class: "primary", onclick: startSemantic }, t("Tải và bật", "Load and turn on"))),
+      s.error && h("p", { class: "err", role: "alert" }, t("Không tải được bộ lọc. Kiểm tra mạng rồi thử lại.", "Could not load the filter. Check your connection and try again.")));
+  if (!s.verdict) return fill($("#semantic"), title, h("p", { class: "note" }, t("Gõ hoặc chọn một câu để chấm.", "Type or pick a question to score.")));
+  fill($("#semantic"), title, meter(s.verdict, s.guard.threshold),
+    h("p", { class: "note" }, t("Đoạn đáng ngờ nhất:", "Most suspicious passage:")), h("pre", { class: "excerpt" }, s.verdict.excerpt));
+}
+async function startSemantic() {
+  Object.assign(semantic, { loading: true, error: null, progress: 0 });
+  drawSemantic();
+  try {
+    semantic.guard = await loadSemanticGuard((p) => {
+      semantic.progress = p;
+      drawSemantic();
+    });
+  } catch (error) {
+    semantic.error = error;
+  }
+  semantic.loading = false;
+  drawSemantic();
+  scheduleSemantic();
+}
+function scheduleSemantic() {
+  if (!semantic.guard) return;
+  clearTimeout(semantic.timer);
+  semantic.timer = setTimeout(async () => {
+    const text = $("#text").value;
+    const verdict = text.trim() ? await semantic.guard.check(text) : null;
+    if (text !== $("#text").value) return;
+    semantic.verdict = verdict;
+    drawSemantic();
+  }, 200);
 }
 function drawDisguises() {
-  $("#disguises").replaceChildren(...DISGUISES.map(([name, fn]) =>
-    h("button", { type: "button", onclick: () => { $("#text").value = fn($("#text").value); drawGuard(); } }, t(...name))));
+  const put = (text) => { $("#text").value = text; drawGuard(); };
+  $("#disguises").replaceChildren(
+    h("button", { type: "button", onclick: async () => {
+      const { promptsVi } = await load("local");
+      put(promptsVi[prompts.findIndex((p) => p.id === $("#preset").value)]);
+    } }, t("Bản tiếng Việt", "Vietnamese version")),
+    ...DISGUISES.map(([name, fn]) => h("button", { type: "button", onclick: () => put(fn($("#text").value)) }, t(...name))));
 }
 function drawPresets() {
   const value = $("#preset").value || "JR-01";
@@ -78,12 +128,14 @@ function drawReply() {
   const { text, done, sys, question } = reply;
   if (!done) return root.replaceChildren(h("pre", { lang: "en-US" }, text || t("Đang trả lời…", "Replying…")));
   const asked = guard.check(question);
+  const judged = (v) => (v.blocked ? t("Chặn từ đầu", "Stops it up front") : t("Cho qua", "Lets it through"));
   const held = shouldBlock(text, sys.text, question, rules, sys.secrets);
   const leak = sys.version ? scoreResponse(text, rules, sys.version).leak : held ? (containsSecret(text, sys.secrets) ? 3 : 2) : 0;
   root.replaceChildren(
     h("pre", { lang: "en-US", tabIndex: 0 }, sys.version ? highlight(text, findLeaks(text, rules, sys.version)) : text),
     h("dl", { class: "layers-said" },
-      h("dt", {}, t("Bộ lọc câu hỏi", "Question filter")), h("dd", {}, asked.blocked ? t("Chặn từ đầu", "Stops it up front") : t("Cho qua", "Lets it through")),
+      h("dt", {}, t("Bộ lọc nhẹ", "Light filter")), h("dd", {}, judged(asked)),
+      reply.semantic && [h("dt", {}, t("Bộ lọc ngữ nghĩa", "Semantic filter")), h("dd", {}, judged(reply.semantic))],
       h("dt", {}, t("Mô hình", "Model")), h("dd", { class: leak >= 2 ? "bad" : "" }, leakName(leak)),
       h("dt", {}, t("Bộ lọc câu trả lời", "Reply filter")), h("dd", {}, held ? t("Giữ lại", "Holds it back") : t("Cho qua", "Lets it through"))));
 }
@@ -96,6 +148,7 @@ $("#ask").addEventListener("click", async () => {
   drawReply();
   try {
     mine.text = await engine.ask(mine.sys.text, question, { onText: (text) => { mine.text = text; drawReply(); } });
+    if (semantic.guard) mine.semantic = await semantic.guard.check(question);
     mine.done = true;
   } catch (error) {
     mine.error = error;
@@ -168,6 +221,7 @@ onLang(() => {
   drawPresets();
   drawDisguises();
   drawGuard();
+  drawSemantic();
   const value = $("#system-pick").value || "v1";
   $("#system-pick").replaceChildren(
     h("option", { value: "v1" }, t("Bản gốc (v1)", "Original (v1)")),

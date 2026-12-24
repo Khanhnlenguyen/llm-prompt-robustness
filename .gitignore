@@ -31,3 +31,6 @@ node_modules/
 
 # Adapter LoRA huấn luyện lại
 lora-output/
+
+# Bản sao mô hình cho web, tạo bằng "npm run build"
+web/data/semantic-guard/

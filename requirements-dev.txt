@@ -1,7 +1,10 @@
-# Chạy kiểm thử (pytest) và các script phân tích
+# Chạy kiểm thử (pytest), lint và các script phân tích
+numpy
 ollama
+onnxruntime
 openai
 openpyxl
 pandas
 pytest
+ruff
 tqdm

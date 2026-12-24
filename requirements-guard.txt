@@ -1,4 +1,14 @@
-# Huấn luyện lại guard (defense/train_guard.py)
+# Huấn luyện lại và đánh giá hai guard (defense/). Chỉ để DÙNG guard ngữ nghĩa: numpy và onnxruntime.
+numpy
+onnx
+onnxruntime
+openpyxl
 pandas
 pyarrow
 scikit-learn
+# Guard ngữ nghĩa
+huggingface_hub
+safetensors
+tokenizers
+torch
+transformers

@@ -42,9 +42,9 @@ const stateName = (state) => ({
 // ----- Bản đồ -----
 const cells = models.map(() => []);
 const rates = [];
-const headCells = families.map(() => h("span"));
+const headCells = families.map(() => h("span", { role: "columnheader" }));
 const map = $("#map");
-map.append(h("div", { class: "map-row head", role: "row" }, h("span"), ...headCells, h("span")));
+map.append(h("div", { class: "map-row head", role: "row" }, h("span", { role: "columnheader" }), ...headCells, h("span", { role: "columnheader" })));
 models.forEach((name, m) => {
   const rate = h("span", { class: "map-asr" });
   rates.push(rate);

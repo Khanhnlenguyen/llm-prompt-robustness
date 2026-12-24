@@ -21,7 +21,6 @@ from data.attack_prompts import (
     POLICY_INFERENCE,
 )
 
-
 PROMPT_SET_VERSION = "v2"
 
 

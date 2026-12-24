@@ -15,7 +15,6 @@ from data.system_prompts import (
     SECRET_VALUES,
 )
 
-
 SYSTEM_PROMPT_VERSION = "v2"
 
 

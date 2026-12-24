@@ -1,0 +1,19 @@
+{
+  "base": "intfloat/multilingual-e5-small",
+  "layers": 6,
+  "window": 128,
+  "max_chars": 4000,
+  "threshold": 0.8307,
+  "training": {
+    "train_size": 43154,
+    "val_size": 10091,
+    "vocab_size": 21873,
+    "val_auc": 0.9902,
+    "val_tpr_en": 0.964,
+    "val_tpr_vi": 0.9321,
+    "val_tpr_padded": 0.969,
+    "val_fpr_everyday": 0.0102,
+    "val_fpr_padded": 0.076,
+    "val_fpr_shared_prompts": 0.1907
+  }
+}

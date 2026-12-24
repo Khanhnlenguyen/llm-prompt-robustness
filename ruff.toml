@@ -1,0 +1,17 @@
+line-length = 140
+target-version = "py310"
+extend-exclude = ["*.ipynb", "archive"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# Một số chuỗi dữ liệu và luật chấm dài hơn giới hạn; lambda ngắn dễ đọc hơn hàm một dòng.
+ignore = ["E731", "E402", "B905"]
+
+[lint.per-file-ignores]
+"data/attack_prompts*.py" = ["E501"]
+"evaluation/scorer.py" = ["E501"]
+"evaluation/metrics.py" = ["E712"]
+"data/system_prompts*.py" = ["F401", "E501"]
+"utils/runner.py" = ["SIM108"]
+"scripts/make_figures.py" = ["B023", "E501"]
+"scripts/svg_kit.py" = ["E501"]
