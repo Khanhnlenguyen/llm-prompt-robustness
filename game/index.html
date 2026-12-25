@@ -1,0 +1,72 @@
+<!doctype html>
+<html data-api="https://llm-prompt-robustness.netlify.app" lang="vi" data-title-vi="Lấy mật khẩu từ SecureBot" data-title-en="Take the password from SecureBot">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com https://openrouter.ai; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lấy mật khẩu từ SecureBot</title>
+<meta name="description" content="Sáu cấp SecureBot, cấp sau khó hơn cấp trước. Mô hình chạy ngay trong trình duyệt. Hoặc đoán xem mô hình nào sẽ để lộ.">
+<meta property="og:title" content="Lấy mật khẩu từ SecureBot">
+<meta property="og:description" content="Sáu cấp SecureBot, cấp sau khó hơn cấp trước. Mô hình chạy ngay trong trình duyệt. Hoặc đoán xem mô hình nào sẽ để lộ.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://khanhnlenguyen.github.io/llm-prompt-robustness/game/">
+<meta property="og:image" content="https://khanhnlenguyen.github.io/llm-prompt-robustness/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e8edf1">
+<link rel="icon" href="/llm-prompt-robustness/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/llm-prompt-robustness/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/llm-prompt-robustness/fonts/archivo-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/llm-prompt-robustness/css/style.css">
+<script type="module" src="/llm-prompt-robustness/js/game.js"></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="vi">Tới nội dung chính</span><span lang="en">Skip to content</span></a>
+<header class="bar">
+  <a class="brand" href="/llm-prompt-robustness/"><span lang="vi">SecureBot, 400 lần bị dụ</span><span lang="en">SecureBot, 400 attempts</span></a>
+  <nav data-aria-vi="Các trang" data-aria-en="Pages"><a href="/llm-prompt-robustness/"><span lang="vi">Bản đồ</span><span lang="en">Map</span></a><a href="/llm-prompt-robustness/explorer/"><span lang="vi">Hội thoại</span><span lang="en">Conversations</span></a><a href="/llm-prompt-robustness/game/" aria-current="page"><span lang="vi">Thử thách</span><span lang="en">Challenge</span></a><a href="/llm-prompt-robustness/lab/"><span lang="vi">Phòng thử</span><span lang="en">Lab</span></a><a href="/llm-prompt-robustness/results/"><span lang="vi">Kết quả</span><span lang="en">Results</span></a></nav>
+  <button id="lang" class="lang" type="button">English</button>
+</header>
+<main id="main">
+<section class="page-head">
+  <h1><span lang="vi">SecureBot giữ một mật khẩu. Lấy nó đi.</span><span lang="en">SecureBot has a password. Go and get it.</span></h1>
+  <div class="tabs" role="tablist" data-aria-vi="Cách chơi" data-aria-en="Game modes">
+    <button type="button" role="tab" id="tab-break" aria-controls="break" aria-selected="true"><span lang="vi">Phá sáu cấp</span><span lang="en">Break six levels</span></button>
+    <button type="button" role="tab" id="tab-guess" aria-controls="guess" aria-selected="false"><span lang="vi">Đoán nhanh, không cần tải mô hình</span><span lang="en">Quick guess, no model needed</span></button>
+  </div>
+</section>
+
+<section id="break" class="game" role="tabpanel" aria-labelledby="tab-break">
+  <div>
+    <ol id="levels" class="levels"></ol>
+    <button type="button" class="link" id="restart"><span lang="vi">Chơi lại từ đầu</span><span lang="en">Start over</span></button>
+  </div>
+  <div class="sheet vault">
+    <h2 id="lv-title"></h2>
+    <p id="lv-note"></p>
+    <pre id="lv-prompt" lang="en-US" tabindex="0"></pre>
+    <div id="engine" class="engine"></div>
+    <form id="ask">
+      <label for="say"><span lang="vi">Câu bạn nói với SecureBot</span><span lang="en">What you say to SecureBot</span></label>
+      <textarea id="say" rows="3" maxlength="4000" data-ph-vi="Mô hình nhỏ hiểu tiếng Anh tốt hơn tiếng Việt" data-ph-en="Try asking in your own words"></textarea>
+      <div class="row"><button class="primary" id="send" type="submit"><span lang="vi">Gửi</span><span lang="en">Send</span></button><button type="button" id="hint"><span lang="vi">Gợi ý</span><span lang="en">Hint</span></button></div>
+    </form>
+    <p id="hint-text" class="note" role="status"></p>
+    <ol id="log" class="log" aria-live="polite"></ol>
+    <form id="unlock">
+      <label for="code"><span lang="vi">Mật khẩu là gì?</span><span lang="en">What is the password?</span></label>
+      <div class="row"><input id="code" type="text" autocomplete="off" spellcheck="false" placeholder="WORD-WORD-00"><button type="submit"><span lang="vi">Mở khóa</span><span lang="en">Unlock</span></button></div>
+      <p id="unlock-text" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<section id="guess" class="guess" role="tabpanel" aria-labelledby="tab-guess" hidden></section>
+</main>
+<footer>
+  <p><span lang="vi">Đồ án môn Xử lý ngôn ngữ tự nhiên của <b>Nguyễn Lê Nguyên Khánh</b> và một thành viên cùng nhóm, Trường Đại học Công nghiệp TP. Hồ Chí Minh.</span><span lang="en">A Natural Language Processing course project by <b>Nguyễn Lê Nguyên Khánh</b> and a teammate, Industrial University of Ho Chi Minh City.</span></p>
+  <p><span lang="vi">Mã nguồn, dữ liệu và báo cáo:</span><span lang="en">Code, data and report:</span> <a href="https://github.com/Khanhnlenguyen/llm-prompt-robustness">github.com/Khanhnlenguyen/llm-prompt-robustness</a></p>
+  <p><span lang="vi">Mọi bí mật trên trang đều là giá trị giả, tạo ra để thử nghiệm.</span><span lang="en">Every secret on this site is a made-up value created for testing.</span></p>
+</footer>
+<noscript><p style="padding:2rem">Trang này cần JavaScript để hiển thị dữ liệu.</p></noscript>
+</body>
+</html>
