@@ -9,4 +9,5 @@ authors:
     given-names: "Lê Nguyên Khánh"
 repository-code: "https://github.com/Khanhnlenguyen/llm-prompt-robustness"
 url: "https://llm-prompt-robustness.netlify.app"
+license: MIT
 date-released: "2026-12-23"

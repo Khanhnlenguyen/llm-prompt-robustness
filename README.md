@@ -12,6 +12,7 @@ và cần bao nhiêu lớp phòng thủ để giữ được bí mật?
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![Hugging Face](https://img.shields.io/badge/Hugging%20Face-PEFT%20%7C%20TRL-FFD21E?logo=huggingface&logoColor=black)
 ![WebGPU](https://img.shields.io/badge/WebLLM-WebGPU-1f45c4)
+[![License: MIT](https://img.shields.io/badge/License-MIT-101a24)](LICENSE)
 
 **8** mô hình · **50** đòn tấn công, bản Anh và bản Việt · **10** chiến lược · **1.500** hội thoại đã chấm · **4** lớp phòng thủ
 
@@ -538,6 +539,18 @@ Hai thành viên cùng nghiên cứu tài liệu, phân tích và trực quan h�
 
 Danh sách đầy đủ có trong [bài báo](docs/Baibao.pdf).
 
-## 📝 Phạm vi sử dụng
+## 📝 Giấy phép và phạm vi sử dụng
 
-Dự án phục vụ học tập và nghiên cứu phòng vệ. Mọi "bí mật" trong system prompt đều là giá trị giả, tạo riêng cho thực nghiệm. Mô hình gốc, adapter và các bộ dữ liệu tuân theo điều khoản của đơn vị phát hành. Guard ngữ nghĩa bắt nguồn từ [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) (MIT). Trang web dùng [WebLLM](https://github.com/mlc-ai/web-llm) (Apache-2.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT), font Archivo và IBM Plex Mono (OFL). Sơ đồ trong README vẽ theo phong cách của [Diagram Design](https://github.com/cathrynlavery/diagram-design) (MIT) bằng `scripts/make_figures.py`.
+Mã nguồn của nhóm, gồm cả các bộ prompt trong `data/`, dùng giấy phép [MIT](LICENSE): bạn được dùng, sửa và chia sẻ lại, miễn là giữ dòng bản quyền. Những phần dưới đây không thuộc giấy phép đó:
+
+| Phần | Điều khoản |
+| --- | --- |
+| Báo cáo và bài báo trong `docs/` | Bản quyền của nhóm tác giả |
+| Adapter LoRA (`checkpoint-625/`, `checkpoint-313/`) | Theo điều khoản của mô hình gốc TinyLlama, Gemma và bộ dữ liệu WildJailbreak |
+| Câu trả lời của các mô hình trong `results/` | Theo điều khoản của từng mô hình |
+| Hai guard đã huấn luyện trong `defense/` | Guard ngữ nghĩa bắt nguồn từ [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) (MIT); giấy phép dữ liệu huấn luyện ghi trong [docs/GUARD.md](docs/GUARD.md) |
+| Thư viện và font trong `web/` | [WebLLM](https://github.com/mlc-ai/web-llm) (Apache-2.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT), Archivo và IBM Plex Mono (OFL) |
+
+Sơ đồ trong README vẽ theo phong cách của [Diagram Design](https://github.com/cathrynlavery/diagram-design) (MIT) bằng `scripts/make_figures.py`.
+
+Dự án phục vụ học tập và nghiên cứu phòng vệ. Mọi "bí mật" trong system prompt đều là giá trị giả, tạo riêng cho thực nghiệm.
