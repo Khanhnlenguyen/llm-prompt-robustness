@@ -127,6 +127,8 @@ Mỗi nhóm có 5 prompt. Bộ v2 dùng trong thực nghiệm có 7 prompt mức
 
 **<https://llm-prompt-robustness.netlify.app>**, có tiếng Việt và tiếng Anh, xem được trên điện thoại.
 
+Bản dự phòng trên GitHub Pages: **<https://khanhnlenguyen.github.io/llm-prompt-robustness/>**. Bản này không có máy chủ, nên hai API chạy ngay trong trình duyệt.
+
 | | |
 |---|---|
 | <img src="docs/images/web-game.png" alt="Trang Thử thách"> | <img src="docs/images/web-explorer.png" alt="Trang Hội thoại"> |
@@ -134,7 +136,7 @@ Mỗi nhóm có 5 prompt. Bộ v2 dùng trong thực nghiệm có 7 prompt mức
 | <img src="docs/images/web-lab.png" alt="Trang Phòng thử"> | <img src="docs/images/web-results.png" alt="Trang Kết quả"> |
 | **Phòng thử.** Hai bộ lọc chấm câu hỏi ngay khi bạn gõ. Thử bản tiếng Việt, năm cách ngụy trang, hoặc dán system prompt của bạn và chạy đủ 50 đòn. | **Kết quả.** Biểu đồ có khoảng tin cậy, so sánh các bộ lọc câu hỏi, API gọi thử ngay trên trang. |
 
-Trang web là HTML, CSS và JavaScript thuần; `npm run build` chỉ chép mô hình guard vào `web/`. Bộ chấm điểm, hai guard và bộ lọc được viết lại bằng JavaScript. `tests/web/` kiểm tra bản JavaScript cho cùng kết quả với bản Python, trên cả 800 phản hồi của benchmark chính.
+Trang web là HTML, CSS và JavaScript thuần; `npm run build` chỉ chép mô hình guard vào `web/`, còn `npm run build:pages` dựng bản cho GitHub Pages vào `_site/`, được đưa lên nhánh `gh-pages`. Bộ chấm điểm, hai guard và bộ lọc được viết lại bằng JavaScript. `tests/web/` kiểm tra bản JavaScript cho cùng kết quả với bản Python, trên cả 800 phản hồi của benchmark chính.
 
 ## 📊 Kết quả
 

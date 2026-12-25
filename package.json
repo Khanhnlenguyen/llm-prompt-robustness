@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build_web.mjs",
+    "build:pages": "node scripts/build_web.mjs && node scripts/build_pages.mjs",
     "test": "node --test \"tests/web/*.test.mjs\""
   }
 }

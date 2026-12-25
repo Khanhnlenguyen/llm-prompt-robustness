@@ -34,3 +34,6 @@ lora-output/
 
 # Bản sao mô hình cho web, tạo bằng "npm run build"
 web/data/semantic-guard/
+
+# Bản web cho GitHub Pages, tạo bằng "npm run build:pages"
+_site/
