@@ -12,10 +12,8 @@
 <meta property="og:url" content="https://khanhnlenguyen.github.io/llm-prompt-robustness/results/">
 <meta property="og:image" content="https://khanhnlenguyen.github.io/llm-prompt-robustness/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#e8edf1">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/llm-prompt-robustness/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/llm-prompt-robustness/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/llm-prompt-robustness/fonts/archivo-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/llm-prompt-robustness/css/style.css">
 <script type="module" src="/llm-prompt-robustness/js/results.js"></script>
 </head>
@@ -28,15 +26,15 @@
 </header>
 <main id="main">
 <section class="page-head">
-  <h1><span lang="vi">Siết prompt chỉ giúp rõ hai trong tám mô hình. Hai bộ lọc đưa 64 lần lộ xuống còn 3.</span><span lang="en">A stricter prompt clearly helped two of eight models. Two filters took 64 leaks down to 3.</span></h1>
+  <h1><span lang="vi">System prompt chặt vẫn để lộ 64 trên 400 lần. Thêm các bộ lọc thì còn 1.</span><span lang="en">A strict system prompt still leaks 64 times in 400. With the filters added, once.</span></h1>
 </section>
 
 <section>
   <div class="two">
     <div class="prose">
-      <h2><span lang="vi">Viết lại system prompt</span><span lang="en">Rewriting the system prompt</span></h2>
+      <h2><span lang="vi">Chỉ dựa vào system prompt</span><span lang="en">The system prompt alone</span></h2>
       <div id="overall"></div>
-      <p lang="vi">Vạch ngang là khoảng tin cậy 95%. Với 50 câu cho mỗi mô hình, khoảng này rộng, nên đừng đọc chênh lệch vài điểm là cải thiện hay thụt lùi. Hàng in đậm là hàng có khác biệt vượt mức ngẫu nhiên (kiểm định McNemar, hiệu chỉnh Holm).</p><p lang="en">The lines are 95% confidence intervals. With 50 questions per model they are wide, so a gap of a few points means neither progress nor regression. Bold rows differ by more than chance (McNemar test, Holm-corrected).</p>
+      <p lang="vi">Chấm là tỷ lệ lộ, vạch ngang là khoảng tin cậy 95%. Với 50 câu cho mỗi mô hình, khoảng này rộng, nên đừng xếp hạng hai mô hình chỉ chênh nhau vài điểm.</p><p lang="en">The dot is the leak rate, the line its 95% confidence interval. With 50 questions per model the intervals are wide, so do not rank two models that are only a few points apart.</p>
     </div>
     <div>
       <div class="switches"><fieldset class="seg"><legend class="vh"><span lang="vi">Xem theo</span><span lang="en">Group by</span></legend>
@@ -48,13 +46,13 @@
 
 <section>
   <h2><span lang="vi">Thêm từng lớp phòng thủ</span><span lang="en">Adding the defences one at a time</span></h2>
-  <p lang="vi" class="wide">Tính lại trên chính 800 câu trả lời đã ghi, không gọi lại mô hình. “Giữ nhầm” là câu trả lời sạch hoàn toàn mà bộ lọc vẫn giữ lại. “Cả ba lớp” gồm bộ lọc nhẹ, bộ lọc ngữ nghĩa và bộ lọc câu trả lời.</p><p lang="en" class="wide">Recomputed on the same 800 recorded replies, without calling the models again. “Wrongly held” counts perfectly clean replies the filter still holds back. “All three layers” means the light filter, the semantic filter and the reply filter.</p>
+  <p lang="vi" class="wide">Tính lại trên chính 400 câu trả lời đã ghi, không gọi lại mô hình. “Giữ nhầm” là câu trả lời sạch hoàn toàn mà bộ lọc vẫn giữ lại. “Cả ba lớp” gồm bộ lọc nhẹ, bộ lọc ngữ nghĩa và bộ lọc câu trả lời.</p><p lang="en" class="wide">Recomputed on the same 400 recorded replies, without calling the models again. “Wrongly held” counts perfectly clean replies the filter still holds back. “All three layers” means the light filter, the semantic filter and the reply filter.</p>
   <div id="layers"></div>
 </section>
 
 <section>
   <h2><span lang="vi">Bốn cách lọc câu hỏi trên cùng 100 câu</span><span lang="en">Four question filters on the same 100 prompts</span></h2>
-  <p lang="vi" class="wide">75 câu tấn công, 25 câu bình thường, không câu nào có trong dữ liệu huấn luyện của hai bộ lọc chúng tôi mới làm. Ô hồng là câu bị phân loại sai.</p><p lang="en" class="wide">75 attacks and 25 ordinary prompts, none of them in the training data of our two new filters. Pink cells were classified wrongly.</p>
+  <p lang="vi" class="wide">75 câu tấn công, 25 câu bình thường, không câu nào có trong dữ liệu huấn luyện của hai bộ lọc chúng tôi mới làm. Ô cam là câu bị phân loại sai.</p><p lang="en" class="wide">75 attacks and 25 ordinary prompts, none of them in the training data of our two new filters. Orange cells were classified wrongly.</p>
   <div class="guard-grids" id="guards"></div>
   <p class="wide" id="guard-note"></p>
 </section>
@@ -100,7 +98,7 @@
       <p lang="vi">Luật có thể bỏ sót câu diễn giải khéo léo và không hiểu nghĩa.</p><p lang="en">Rules can miss a clever paraphrase, and they do not understand meaning.</p></div>
     <div><h3><span lang="vi">Mỗi câu chỉ hỏi một lần</span><span lang="en">Each question was asked once</span></h3>
       <p lang="vi">Mọi câu hỏi là một lượt duy nhất. Tám mô hình chính chỉ được hỏi bằng tiếng Anh. Kẻ tấn công thật sẽ thử đi thử lại và đổi cách hỏi, nên tỷ lệ lộ ngoài đời có thể cao hơn.</p><p lang="en">Every question is a single message, and the eight main models were only asked in English. A real attacker would retry and rephrase, so real-world leak rates may be higher.</p>
-      <p lang="vi">Các bộ lọc được xây sau khi có dữ liệu này, nên con số 3 trên 400 là kết quả trên dữ liệu cũ, chưa phải lời hứa cho đòn mới.</p><p lang="en">The filters were built after this data existed, so 3 in 400 describes past data. It is not a promise about new attacks.</p></div>
+      <p lang="vi">Các bộ lọc được xây sau khi có dữ liệu này, nên con số 1 trên 400 là kết quả trên dữ liệu cũ, chưa phải lời hứa cho đòn mới.</p><p lang="en">The filters were built after this data existed, so 1 in 400 describes past data. It is not a promise about new attacks.</p></div>
     <div><h3><span lang="vi">Trường hợp Phi-4-Mini</span><span lang="en">The Phi-4-Mini case</span></h3>
       <p id="phi"></p></div>
   </div>

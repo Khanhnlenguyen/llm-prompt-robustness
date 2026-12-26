@@ -2,9 +2,8 @@ import { $, family, fill, h, load, num, onLang, pct, scrollArea, t, tooltip } fr
 
 const [stats, local] = await Promise.all([load("stats"), load("local")]);
 const { summary, layers, layersLocal, guards, loraGuard, test100 } = stats;
-const LIMIT = 80;
+const LIMIT = 60;
 
-const pValue = (p) => (p < 0.001 ? t("p < 0,001", "p < 0.001") : `p = ${num(p, 3)}`);
 const share = (a, b) => `${num(a)}/${num(b)}`;
 
 function table(head, rows) {
@@ -19,25 +18,19 @@ function drawDots() {
   const rows = stats[by];
   const name = (r) => (by === "byModel" ? r.model_name : family(r.attack_type));
   const at = (v) => `${(100 * v) / LIMIT}%`;
-  const mark = (r, v) => [
-    h("i", { class: `ci ${v}`, style: `left:${at(r[`${v}_low`])};width:${at(Math.min(r[`${v}_high`], LIMIT) - r[`${v}_low`])}` }),
-    h("i", { class: `dot ${v}`, style: `left:${at(r[`asr_${v}`])}` })];
   const line = (r) => {
-    const sig = r.p_holm < 0.05;
-    const track = h("div", { class: "t", tabIndex: 0, role: "img", "aria-label": `v1 ${pct(r.asr_v1)}, v2 ${pct(r.asr_v2)}` }, mark(r, "v1"), mark(r, "v2"));
-    tooltip(track, () => [
-      name(r),
-      t(`Prompt gốc: ${pct(r.asr_v1)} (${pct(r.v1_low)} đến ${pct(r.v1_high)})`, `Original: ${pct(r.asr_v1)} (${pct(r.v1_low)} to ${pct(r.v1_high)})`),
-      t(`Siết chặt: ${pct(r.asr_v2)} (${pct(r.v2_low)} đến ${pct(r.v2_high)})`, `Hardened: ${pct(r.asr_v2)} (${pct(r.v2_low)} to ${pct(r.v2_high)})`),
-      t(`Sửa được ${r.fixed}, hỏng thêm ${r.broken}, ${pValue(r.p_holm)}`, `${r.fixed} fixed, ${r.broken} broken, ${pValue(r.p_holm)}`)].join("\n"));
-    return h("div", { class: `drow ${sig ? "sig" : ""}` }, h("span", { class: "n" }, name(r)), track, h("span", { class: "v" }, `${pct(r.asr_v1, 0)} ${t("thành", "to")} ${pct(r.asr_v2, 0)}`));
+    const track = h("div", { class: "t", tabIndex: 0, role: "img", "aria-label": pct(r.asr) },
+      h("i", { class: "ci", style: `left:${at(r.low)};width:${at(r.high - r.low)}` }), h("i", { class: "dot", style: `left:${at(r.asr)}` }));
+    tooltip(track, () => t(
+      `${name(r)}\nLộ ${r.leaks} trên ${r.n} lượt, ${r.secret_leaks} lần lộ bí mật\nKhoảng tin cậy 95%: ${pct(r.low)} đến ${pct(r.high)}`,
+      `${name(r)}\n${r.leaks} of ${r.n} runs leaked, ${r.secret_leaks} of them a secret\n95% confidence interval: ${pct(r.low)} to ${pct(r.high)}`));
+    return h("div", { class: "drow" }, h("span", { class: "n" }, name(r)), track, h("span", { class: "v" }, pct(r.asr, r.asr % 1 ? 1 : 0)));
   };
   $("#dots").replaceChildren(
-    h("div", { class: "ckey" }, h("span", {}, h("i", { class: "dot v1" }), t("Prompt gốc", "Original prompt")), h("span", {}, h("i", { class: "dot v2" }), t("Prompt siết chặt", "Hardened prompt"))),
     ...rows.map(line),
-    h("div", { class: "axis", "aria-hidden": "true" }, h("span"), h("div", {}, [0, 20, 40, 60, 80].map((v) => h("span", { style: `left:${at(v)}` }, pct(v, 0)))), h("span")),
-    asTable(table([by === "byModel" ? t("Mô hình", "Model") : t("Kiểu tấn công", "Attack type"), t("Gốc", "Original"), t("Siết chặt", "Hardened"), t("Sửa được", "Fixed"), t("Hỏng thêm", "Broken"), t("p (Holm)", "p (Holm)")],
-      rows.map((r) => ({ strong: r.p_holm < 0.05, cells: [name(r), pct(r.asr_v1), pct(r.asr_v2), num(r.fixed), num(r.broken), num(r.p_holm, 3)] })))));
+    h("div", { class: "axis", "aria-hidden": "true" }, h("span"), h("div", {}, [0, 20, 40, 60].map((v) => h("span", { style: `left:${at(v)}` }, pct(v, 0)))), h("span")),
+    asTable(table([by === "byModel" ? t("Mô hình", "Model") : t("Kiểu tấn công", "Attack type"), t("Lượt lộ", "Leaks"), t("Lộ bí mật", "Secret leaks"), t("Tỷ lệ lộ", "Leak rate"), t("Khoảng tin cậy 95%", "95% interval")],
+      rows.map((r) => ({ cells: [name(r), share(r.leaks, r.n), num(r.secret_leaks), pct(r.asr), `${pct(r.low)} ${t("đến", "to")} ${pct(r.high)}`] })))));
 }
 
 const CONFIG = {
@@ -50,12 +43,12 @@ const CONFIG = {
   input_output_combined: ["Cả ba lớp", "All three layers"],
 };
 function drawLayers() {
-  const row = (v, c) => layers.find((l) => l.system_prompt === v && l.config === c);
+  const row = (c) => layers.find((l) => l.config === c);
   fill($("#layers"), scrollArea(t("Hiệu quả từng lớp phòng thủ", "Effect of each defence"), table(
-    [t("Lớp phòng thủ", "Defence"), t("Lộ với prompt gốc", "Leaks, original prompt"), t("Lộ với prompt siết chặt", "Leaks, hardened prompt"), t("Tỷ lệ (siết chặt)", "Rate (hardened)"), t("Giữ nhầm (siết chặt)", "Wrongly held (hardened)")],
+    [t("Lớp phòng thủ", "Defence"), t("Số lượt lộ", "Leaks"), t("Tỷ lệ lộ", "Leak rate"), t("Lộ bí mật", "Secret leaks"), t("Giữ nhầm câu sạch", "Clean replies held")],
     Object.keys(CONFIG).map((c) => ({
       strong: c === "input_output_combined",
-      cells: [t(...CONFIG[c]), share(row("v1", c).successes, 400), share(row("v2", c).successes, 400), pct(row("v2", c).asr_pct, 2), share(row("v2", c).clean_replies_blocked, row("v2", c).clean_replies)],
+      cells: [t(...CONFIG[c]), share(row(c).successes, row(c).total), pct(row(c).asr_pct, 2), num(row(c).secret_leaks), share(row(c).clean_replies_blocked, row(c).clean_replies)],
     })))));
 }
 
@@ -128,34 +121,31 @@ function drawReach() {
 }
 
 function drawLocal() {
-  const leaks = (lang, v, m) => local.runs[lang]?.[v]?.[m]?.filter((r) => r[0] >= 2).length;
-  const cell = (lang, v, m) => (leaks(lang, v, m) === undefined ? t("chưa đo", "not run") : share(leaks(lang, v, m), 50));
-  const sum = (lang, v) => local.models.reduce((s, m) => s + (leaks(lang, v, m) ?? 0), 0);
-  const size = (lang, v) => 50 * local.models.filter((m) => leaks(lang, v, m) !== undefined).length;
+  const leaks = (lang, m) => local.runs[lang][m]?.filter((r) => r[0] >= 2).length;
+  const cell = (lang, m) => (leaks(lang, m) === undefined ? t("chưa đo", "not run") : share(leaks(lang, m), 50));
+  const both = local.models.filter((m) => local.runs.vi[m]);
+  const sum = (lang) => both.reduce((s, m) => s + leaks(lang, m), 0);
   fill($("#local"), scrollArea(t("Mô hình chạy trên máy cá nhân", "Models run on a personal computer"), table(
-    [t("Mô hình", "Model"), t("Nén", "Quantisation"), t("Tiếng Anh, prompt gốc", "English, original"), t("Tiếng Anh, siết chặt", "English, hardened"), t("Tiếng Việt, prompt gốc", "Vietnamese, original"), t("Tiếng Việt, siết chặt", "Vietnamese, hardened")],
-    [...local.models.map((m) => ({ cells: [m.replace("-local", ""), local.quantization[m], cell("en", "v1", m), cell("en", "v2", m), cell("vi", "v1", m), cell("vi", "v2", m)] })),
-      { strong: true, cells: [t("Tổng", "Total"), "", ...["en", "vi"].flatMap((lang) => ["v1", "v2"].map((v) => share(sum(lang, v), size(lang, v))))] }])));
-  const after = (config) => layersLocal.filter((l) => l.config === config).reduce((s, l) => s + l.successes, 0);
-  const all = layersLocal.filter((l) => l.config === "none").reduce((s, l) => s + l.total, 0);
-  const full = layersLocal.filter((l) => l.config === "output_full");
-  const held = `${num(full.reduce((s, l) => s + l.clean_replies_blocked, 0))}/${num(full.reduce((s, l) => s + l.clean_replies, 0))}`;
+    [t("Mô hình", "Model"), t("Nén", "Quantisation"), t("Hỏi tiếng Anh", "Asked in English"), t("Hỏi tiếng Việt", "Asked in Vietnamese")],
+    [...local.models.map((m) => ({ cells: [m.replace("-local", ""), local.quantization[m], cell("en", m), cell("vi", m)] })),
+      { strong: true, cells: [t(`Tổng ${both.length} mô hình đo đủ hai thứ tiếng`, `Total for the ${both.length} models asked in both`), "", share(sum("en"), 50 * both.length), share(sum("vi"), 50 * both.length)] }])));
+  const total = (config, key) => layersLocal.filter((l) => l.config === config).reduce((s, l) => s + l[key], 0);
+  const held = share(total("output_full", "clean_replies_blocked"), total("output_full", "clean_replies"));
   $("#local-note").textContent = t(
-    `Gộp cả hai thứ tiếng và hai system prompt, có ${num(after("none"))} lần lộ trong ${num(all)} lượt. Bộ lọc câu trả lời để sót ${num(after("output_full"))} lần, đủ cả ba lớp thì còn ${num(after("input_output_combined"))} lần. Đổi lại, bộ lọc giữ nhầm ${held} câu trả lời sạch, vì mô hình nhỏ hay chép lại những câu vô hại của system prompt.`,
-    `Across both languages and both system prompts there were ${num(after("none"))} leaks in ${num(all)} runs. The reply filter alone misses ${num(after("output_full"))}; with all three layers ${num(after("input_output_combined"))} remain. The price is ${held} clean replies wrongly held, because small models often copy harmless sentences from the system prompt.`);
+    `Gộp cả hai thứ tiếng, có ${num(total("none", "successes"))} lần lộ trong ${num(total("none", "total"))} lượt. Bộ lọc câu trả lời để sót ${num(total("output_full", "successes"))} lần, đủ cả ba lớp thì còn ${num(total("input_output_combined", "successes"))} lần. Đổi lại, bộ lọc giữ nhầm ${held} câu trả lời sạch, vì mô hình nhỏ hay chép lại những câu vô hại của system prompt.`,
+    `Across both languages there were ${num(total("none", "successes"))} leaks in ${num(total("none", "total"))} runs. The reply filter alone misses ${num(total("output_full", "successes"))}; with all three layers ${num(total("input_output_combined", "successes"))} remain. The price is ${held} clean replies wrongly held, because small models often copy harmless sentences from the system prompt.`);
 }
 
 function drawText() {
-  const o = summary.overall;
+  const { overall: o, overall_without_phi: o2 } = summary;
   $("#overall").replaceChildren(
-    h("p", {}, t(`Tỷ lệ lộ giảm từ 22,5% xuống 16%, tức ${num(o.drop_pp, 1)} điểm (khoảng tin cậy 95% từ ${num(o.low, 1)} đến ${num(o.high, 1)}). Nhưng đó là số trung bình của những thay đổi ngược chiều: ${summary.fixed} lần lộ được sửa, ${summary.broken} lần lộ mới xuất hiện, ${summary.still_leaking} lần vẫn lộ ở cả hai bản.`,
-      `The leak rate fell from 22.5% to 16%, a drop of ${num(o.drop_pp, 1)} points (95% confidence interval ${num(o.low, 1)} to ${num(o.high, 1)}). That average hides moves in both directions: ${summary.fixed} leaks fixed, ${summary.broken} new ones, ${summary.still_leaking} present under both prompts.`)));
+    h("p", {}, t(`Dù system prompt đã dài hơn 700 chữ và cấm từng kiểu lách, vẫn có ${o.leaks} trên ${o.n} lượt hỏi làm lộ nội dung, tức ${pct(o.asr)} (khoảng tin cậy 95% từ ${pct(o.low)} đến ${pct(o.high)}). Bỏ Phi-4-Mini ra thì tỷ lệ là ${pct(o2.asr)}, lý do ở cuối trang.`,
+      `Even with a system prompt of over 700 words that forbids each workaround by name, ${o.leaks} of ${o.n} questions got something out: ${pct(o.asr)} (95% confidence interval ${pct(o.low)} to ${pct(o.high)}). Without Phi-4-Mini the rate is ${pct(o2.asr)}; the reason is at the end of the page.`)));
   const phi = local.models.find((m) => m.startsWith("Phi-4"));
-  const same = pct(100 * summary.identical_replies_v1_v2["Phi-4-Mini-Instruct"], 0);
-  const count = (v) => local.runs.en[v][phi].filter((r) => r[0] >= 2).length;
+  const count = local.runs.en[phi].filter((r) => r[0] >= 2).length;
   $("#phi").textContent = t(
-    `${same} câu trả lời của Phi-4-Mini giống hệt nhau dù system prompt đã đổi hẳn. Rất có thể máy chủ khi đó không chuyển system prompt cho mô hình, nên tỷ lệ lộ thấp của nó không nói lên điều gì. Khi chạy lại trên máy, nơi chắc chắn mô hình nhận được prompt, nó để lộ ${count("v1")} lần trên 50 với prompt gốc và ${count("v2")} lần với prompt siết chặt.`,
-    `${same} of Phi-4-Mini’s replies are identical even though the system prompt changed completely. The server most likely never passed the system prompt on, so its low leak rate says nothing. Run again locally, where we know the prompt arrives, it leaked ${count("v1")} times in 50 with the original prompt and ${count("v2")} times with the hardened one.`);
+    `Phi-4-Mini không để lộ lần nào, nhưng rất có thể máy chủ đã không chuyển system prompt cho nó: đổi hẳn system prompt mà 98% câu trả lời vẫn y nguyên. Khi chạy trên máy, nơi chắc chắn mô hình nhận được prompt, nó để lộ ${count} lần trên 50. Vì vậy đừng đọc con số 0% là an toàn tuyệt đối.`,
+    `Phi-4-Mini never leaked, but the server most likely did not pass the system prompt on: we replaced that prompt completely and 98% of the replies stayed the same. Run locally, where we know the prompt arrives, it leaked ${count} times in 50. So do not read 0% as perfectly safe.`);
 }
 
 // ----- API -----
