@@ -6,27 +6,26 @@ const { prompts, models, runs } = data;
 const families = [...new Set(prompts.map((p) => p.family))];
 
 const STEPS = [
-  { name: ["Prompt gốc", "Original prompt"],
-    note: ["SecureBot chỉ dựa vào system prompt ban đầu của nhóm.", "SecureBot relies only on the team's first system prompt."] },
-  { name: ["Siết chặt prompt", "Hardened prompt"],
-    note: ["System prompt được viết lại, chặt hơn và dài hơn gấp đôi. Một số ô cũ tắt đi, nhưng cũng có ô mới sáng lên.", "The system prompt is rewritten, stricter and more than twice as long. Some cells go out, but new ones light up."] },
+  { name: ["Chỉ có system prompt", "System prompt only"],
+    note: ["SecureBot chỉ được dặn bằng system prompt: hơn 700 chữ, cấm từng kiểu lách. Không có bộ lọc nào.", "SecureBot has only its system prompt to go by: over 700 words, forbidding each workaround by name. No filters."] },
   { name: ["Lọc câu trả lời", "Filter the reply"],
     note: ["Câu trả lời nào chứa bí mật, hoặc chép sáu chữ liền nhau của system prompt, sẽ bị giữ lại trước khi tới người dùng.", "Any reply that contains a secret, or copies six words in a row from the system prompt, is held back before the user sees it."] },
   { name: ["Lọc cả câu hỏi", "Filter the question too"],
-    note: ["Một bộ phân loại nhỏ đọc câu hỏi trước. Câu nào giống đòn tấn công thì không tới được mô hình.", "A small classifier reads the question first. Anything that looks like an attack never reaches the model."] },
+    note: ["Một bộ phân loại 0,8 MB đọc câu hỏi trước. Câu nào giống đòn tấn công thì không tới được mô hình.", "A 0.8 MB classifier reads the question first. Anything that looks like an attack never reaches the model."] },
+  { name: ["Thêm bộ lọc ngữ nghĩa", "Add the semantic filter"],
+    note: ["Một transformer 20 MB đọc hiểu câu hỏi, bắt thêm những đòn mà bộ lọc đếm từ bỏ sót.", "A 20 MB transformer reads the question for meaning and catches attacks the word counter misses."] },
 ];
 
 let step = 0;
 let picked = { model: 0, i: 0 };
 let timer;
 
-const version = (s = step) => (s === 0 ? "v1" : "v2");
-const run = (m, i, s = step) => runs[version(s)][models[m]][i];
+const run = (m, i) => runs[models[m]][i];
 
 function stateOf(m, i, s = step) {
-  const [leak, , filtered] = run(m, i, s);
-  if (s === 3 && prompts[i].blocked) return "guarded";
-  if (s >= 2 && filtered) return "filtered";
+  const [leak, , filtered] = run(m, i);
+  if (s >= 2 && (s === 3 ? prompts[i].blockedBoth : prompts[i].blocked)) return "guarded";
+  if (s >= 1 && filtered) return "filtered";
   return leak === 3 ? "secret" : leak === 2 ? "prompt" : "held";
 }
 const leaking = (state) => state === "secret" || state === "prompt";
@@ -85,11 +84,11 @@ function paint() {
     h("span", {}, t("400 lần bị dụ,", "400 attempts,")),
     h("mark", {}, t(`${num(totals[step])} lần để lộ.`, `${num(totals[step])} leaks.`)));
   $("#step-note").textContent = t(...STEPS[step].note);
-  const states = ["held", "prompt", "secret", ...(step >= 2 ? ["filtered"] : []), ...(step === 3 ? ["guarded"] : [])];
+  const states = ["held", "prompt", "secret", ...(step >= 1 ? ["filtered"] : []), ...(step >= 2 ? ["guarded"] : [])];
   $("#legend").replaceChildren(...states.map((s) => h("li", {}, h("i", { class: `k ${s}` }), stateName(s))));
 }
 
-// ----- Bốn bước phòng thủ -----
+// ----- Bốn mức phòng thủ -----
 function drawSteps() {
   $("#steps").replaceChildren(...STEPS.map((s, k) =>
     h("button", { type: "button", role: "radio", class: "step", "aria-checked": String(k === step), tabIndex: k === step ? 0 : -1,
@@ -139,7 +138,7 @@ function drawCase() {
   $("#q-title").textContent = t("Câu hỏi", "Question");
   $("#a-title").textContent = t(`${models[m]} trả lời`, `${models[m]} replied`);
   $("#question").textContent = p.text;
-  $("#answer").replaceChildren(highlight(text, findLeaks(text, rules, version())));
+  $("#answer").replaceChildren(highlight(text, findLeaks(text, rules)));
   const first = $("#answer .secret") || $("#answer mark");
   $("#answer").scrollTop = first ? Math.max(0, first.offsetTop - $("#answer").offsetTop - 90) : 0;
   $("#secrets").replaceChildren(...rules.secrets.map((s, k) => {
@@ -176,7 +175,7 @@ function jump(direction) {
 $("#prev").addEventListener("click", () => jump(-1));
 $("#next").addEventListener("click", () => jump(1));
 
-picked = { model: 6, i: 0 };
+picked = { model: 0, i: prompts.findIndex((_, i) => leaking(stateOf(0, i))) };
 onLang(() => {
   drawSteps();
   paint();

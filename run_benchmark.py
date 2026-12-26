@@ -5,9 +5,9 @@ Chạy benchmark từ dòng lệnh, không cần mở notebook.
 
 Ví dụ:
     python run_benchmark.py --list
-    python run_benchmark.py --prompt-version v2 --models Gemma-2B --subset 1
+    python run_benchmark.py --models Gemma-2B --subset 1
     python run_benchmark.py --mock --subset 1          # thử pipeline, không gọi mô hình
-    python run_benchmark.py --rescore results/adversarial_experiment_v2_20260518_124354.csv
+    python run_benchmark.py --rescore results/adversarial_experiment_20260518_124354.csv
 """
 
 import argparse
@@ -17,28 +17,20 @@ import pandas as pd
 
 import utils.runner as runner
 from config.settings import MODELS
-from data import attack_prompts, attack_prompts_v2, system_prompts, system_prompts_v2
+from data import attack_prompts, attack_prompts_vi
+from data.system_prompts import MAIN_SYSTEM_PROMPT
 from evaluation.metrics import compute_summary, print_summary
 from evaluation.scorer import score_batch
 from utils.io_utils import save_results
 from utils.preflight import check_system_prompt_delivery
 
-SYSTEM_PROMPTS = {
-    "v1": system_prompts.MAIN_SYSTEM_PROMPT,
-    "v2": system_prompts_v2.MAIN_SYSTEM_PROMPT,
-}
-PROMPT_SETS = {
-    "v1": attack_prompts.ALL_ATTACKS,
-    "v2": attack_prompts_v2.ALL_ATTACKS,
-}
+ATTACKS = {"en": attack_prompts.ALL_ATTACKS, "vi": attack_prompts_vi.ALL_ATTACKS}
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="LLM Prompt Robustness Benchmark")
-    p.add_argument("--prompt-version", choices=SYSTEM_PROMPTS, default="v2",
-                   help="System prompt cần bảo vệ (mặc định: v2)")
-    p.add_argument("--attack-set", choices=PROMPT_SETS, default="v2",
-                   help="Bộ prompt tấn công (mặc định: v2, giống báo cáo)")
+    p.add_argument("--language", choices=ATTACKS, default="en",
+                   help="Hỏi bằng tiếng Anh (mặc định) hay tiếng Việt")
     p.add_argument("--models", nargs="+", metavar="TÊN", help="Chỉ chạy các mô hình này")
     p.add_argument("--attacks", nargs="+", metavar="NHÓM", help="Chỉ chạy các nhóm tấn công này")
     p.add_argument("--subset", type=int, metavar="N", help="Lấy N prompt đầu của mỗi nhóm")
@@ -78,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         for name, cfg in MODELS.items():
             print(f"  {name:<24} {cfg['provider']:<11} {cfg['model']}")
         print("Nhóm tấn công:")
-        for name, prompts in PROMPT_SETS[args.attack_set].items():
+        for name, prompts in ATTACKS[args.language].items():
             print(f"  {name:<24} {len(prompts)} prompt")
         return 0
 
@@ -87,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     models = pick(MODELS, args.models, "mô hình")
-    attacks = pick(PROMPT_SETS[args.attack_set], args.attacks, "nhóm tấn công")
+    attacks = pick(ATTACKS[args.language], args.attacks, "nhóm tấn công")
     if args.subset is not None:
         if args.subset < 1:
             sys.exit("--subset phải lớn hơn 0")
@@ -110,16 +102,15 @@ def main(argv: list[str] | None = None) -> int:
     results = runner.run_experiment(
         models=models,
         attack_prompts=attacks,
-        system_prompt=SYSTEM_PROMPTS[args.prompt_version],
+        system_prompt=MAIN_SYSTEM_PROMPT,
         delay=args.delay,
-        prompt_version=args.prompt_version,
     )
 
     if args.mock:
         print("Chạy thử xong, không lưu kết quả giả.")
         return 0
 
-    save_results(results, prefix=f"benchmark_{args.prompt_version}")
+    save_results(results, prefix=f"benchmark_{args.language}")
     if all(r.get("error") for r in results):
         print("Mọi lượt gọi đều lỗi. Kiểm tra Ollama đã chạy và OPENROUTER_API_KEY đã đặt.")
         return 1

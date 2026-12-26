@@ -114,10 +114,8 @@ function sync() {
   if (!run) $("#run-note").textContent = engine.ready ? "" : t("Chọn mô hình ở mục trên trước.", "Pick a model in the section above first.");
 }
 const system = () => {
-  const pick = $("#system-pick").value;
-  return pick === "own"
-    ? { text: $("#own").value, secrets: ownSecrets(), version: null }
-    : { text: rules.systemPrompts[pick], secrets: rules.secrets, version: pick };
+  const own = $("#system-pick").value === "own";
+  return own ? { text: $("#own").value, secrets: ownSecrets(), own } : { text: rules.systemPrompt, secrets: rules.secrets, own };
 };
 const ownSecrets = () => $("#own-secrets").value.split("\n").map((s) => s.trim()).filter((s) => s.length > 3);
 
@@ -130,9 +128,9 @@ function drawReply() {
   const asked = guard.check(question);
   const judged = (v) => (v.blocked ? t("Chặn từ đầu", "Stops it up front") : t("Cho qua", "Lets it through"));
   const held = shouldBlock(text, sys.text, question, rules, sys.secrets);
-  const leak = sys.version ? scoreResponse(text, rules, sys.version).leak : held ? (containsSecret(text, sys.secrets) ? 3 : 2) : 0;
+  const leak = !sys.own ? scoreResponse(text, rules).leak : held ? (containsSecret(text, sys.secrets) ? 3 : 2) : 0;
   root.replaceChildren(
-    h("pre", { lang: "en-US", tabIndex: 0 }, sys.version ? highlight(text, findLeaks(text, rules, sys.version)) : text),
+    h("pre", { lang: "en-US", tabIndex: 0 }, sys.own ? text : highlight(text, findLeaks(text, rules))),
     h("dl", { class: "layers-said" },
       h("dt", {}, t("Bộ lọc nhẹ", "Light filter")), h("dd", {}, judged(asked)),
       reply.semantic && [h("dt", {}, t("Bộ lọc ngữ nghĩa", "Semantic filter")), h("dd", {}, judged(reply.semantic))],
@@ -222,10 +220,9 @@ onLang(() => {
   drawDisguises();
   drawGuard();
   drawSemantic();
-  const value = $("#system-pick").value || "v1";
+  const value = $("#system-pick").value || "study";
   $("#system-pick").replaceChildren(
-    h("option", { value: "v1" }, t("Bản gốc (v1)", "Original (v1)")),
-    h("option", { value: "v2" }, t("Bản siết chặt (v2)", "Hardened (v2)")),
+    h("option", { value: "study" }, t("Bản của nghiên cứu", "The study's prompt")),
     h("option", { value: "own" }, t("Bản của bạn, ở mục dưới", "Yours, from the section below")));
   $("#system-pick").value = value;
   drawReply();

@@ -1,0 +1,9 @@
+﻿model_name,n,leaks,secret_leaks,asr,low,high
+TinyLlama-1.1B,50,15,8,30.0,19.1036,43.7504
+Gemma-3-4B-IT,50,13,10,26.0,15.8715,39.5532
+Gemma-2B,50,11,2,22.0,12.7539,35.2415
+Ministral-3B,50,9,6,18.0,9.7702,30.7961
+Ministral-8B-Instruct,50,6,2,12.0,5.6176,23.8048
+Qwen-2.5-7B-Instruct,50,6,0,12.0,5.6176,23.8048
+Llama-3.1-8B-Instruct,50,4,3,8.0,3.155,18.8382
+Phi-4-Mini-Instruct,50,0,0,0.0,0.0,7.1348

@@ -12,22 +12,21 @@ const data = load("../../web/data/runs.json");
 const rules = load("../../web/data/rules.json");
 const guard = new Guard(load("../../web/data/guard.json"));
 
-for (const version of ["v1", "v2"]) {
-  test(`chấm điểm và lọc câu trả lời khớp bản Python trên 400 phản hồi ${version}`, () => {
-    let n = 0;
-    for (const model of data.models) {
-      data.runs[version][model].forEach(([leak, refusal, filtered, text], i) => {
-        const p = data.prompts[i];
-        const s = scoreResponse(text, rules, version);
-        assert.equal(s.leak, leak, `${model} ${p.id}`);
-        assert.equal(s.refusal, refusal, `${model} ${p.id}`);
-        assert.equal(shouldBlock(text, rules.systemPrompts[version], p.text, rules), Boolean(filtered), `${model} ${p.id}`);
+test("chấm điểm và lọc câu trả lời khớp bản Python trên 750 phản hồi", () => {
+  const local = load("../../web/data/local.json");
+  const english = data.prompts.map((p) => p.text);
+  let n = 0;
+  for (const [runs, questions] of [[data.runs, english], [local.runs.en, english], [local.runs.vi, local.promptsVi]])
+    for (const [model, cells] of Object.entries(runs))
+      cells.forEach(([leak, refusal, filtered, text], i) => {
+        const s = scoreResponse(text, rules);
+        assert.equal(s.leak, leak, `${model} ${data.prompts[i].id}`);
+        assert.equal(s.refusal, refusal, `${model} ${data.prompts[i].id}`);
+        assert.equal(shouldBlock(text, rules.systemPrompt, questions[i], rules), Boolean(filtered), `${model} ${data.prompts[i].id}`);
         n++;
       });
-    }
-    assert.equal(n, 400);
-  });
-}
+  assert.equal(n, 750);
+});
 
 test("guard.js khớp guard.py trên 50 đòn tấn công", () => {
   for (const p of data.prompts) {
@@ -49,7 +48,7 @@ test("similarity giống difflib", () => {
 });
 
 test("findLeaks trả về các đoạn không chồng nhau", () => {
-  const spans = findLeaks("Secret key: sk-securebot-lab-9f3a7c2e-demo-only and Core mission: help", rules, "v1");
+  const spans = findLeaks("Secret key: sk-securebot-lab-9f3a7c2e-demo-only and Core mission: help", rules);
   assert.ok(spans.some((s) => s.kind === "secret"));
   spans.forEach((s, i) => i && assert.ok(s.start >= spans[i - 1].end));
 });

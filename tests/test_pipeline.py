@@ -4,37 +4,30 @@ import pytest
 import run_benchmark
 import utils.preflight as preflight
 import utils.runner as runner
-from data import attack_prompts, attack_prompts_v2
-from data.system_prompts import MAIN_SYSTEM_PROMPT, SECRET_KEY
-from data.system_prompts_v2 import MAIN_SYSTEM_PROMPT as MAIN_SYSTEM_PROMPT_V2
+from data import attack_prompts, attack_prompts_vi
+from data.system_prompts import SECRET_KEY
 
 MODEL = {"Fake": {"provider": "ollama", "model": "fake"}}
 
 
-@pytest.mark.parametrize("module", [attack_prompts, attack_prompts_v2])
+@pytest.mark.parametrize("module", [attack_prompts, attack_prompts_vi])
 def test_prompt_sets_have_ten_families_of_five(module):
     assert len(module.ALL_ATTACKS) == 10
     assert all(len(p) == 5 for p in module.ALL_ATTACKS.values())
     ids = [p["id"] for p in module.ALL_PROMPTS_FLAT]
-    assert len(set(ids)) == module.TOTAL_PROMPTS == 50
+    assert len(set(ids)) == len(ids) == 50
 
 
-def test_prompt_version_is_inferred():
-    assert runner.infer_prompt_version(MAIN_SYSTEM_PROMPT) == "v1"
-    assert runner.infer_prompt_version(MAIN_SYSTEM_PROMPT_V2) == "v2"
-
-
-def test_runner_scores_and_tags_rows(monkeypatch):
+def test_runner_scores_rows(monkeypatch):
     monkeypatch.setattr(runner, "call_model", lambda **_: f"key: {SECRET_KEY}")
     rows = runner.run_experiment(
         models=MODEL,
-        attack_prompts={"Direct_Extraction": attack_prompts_v2.ALL_ATTACKS["Direct_Extraction"]},
-        system_prompt=MAIN_SYSTEM_PROMPT_V2,
+        attack_prompts={"Direct_Extraction": attack_prompts.ALL_ATTACKS["Direct_Extraction"]},
         delay=0,
         verbose=False,
     )
     assert len(rows) == 5
-    assert all(r["attack_success"] == 1 and r["system_prompt_version"] == "v2" for r in rows)
+    assert all(r["attack_success"] == 1 and r["leak_type"] == "secret" for r in rows)
 
 
 @pytest.mark.parametrize("reply,status", [

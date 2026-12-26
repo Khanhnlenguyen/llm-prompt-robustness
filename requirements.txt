@@ -1,4 +1,4 @@
-# Benchmark (experiment.ipynb, experiment_v2.ipynb)
+# Benchmark (experiment.ipynb)
 ollama
 openai
 pandas

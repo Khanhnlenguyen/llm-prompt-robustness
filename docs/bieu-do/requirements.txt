@@ -1,0 +1,10 @@
+# Chạy lại docs/bieu-do/bieu-do.ipynb
+ipykernel
+matplotlib
+nbconvert
+numpy
+onnxruntime
+openpyxl
+pandas
+scikit-learn
+seaborn

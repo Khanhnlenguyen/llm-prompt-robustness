@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("onnxruntime")
 
-from data import attack_prompts_v2, attack_prompts_vi  # noqa: E402
+from data import attack_prompts, attack_prompts_vi  # noqa: E402
 from defense.guard import Guard  # noqa: E402
 from defense.semantic_guard import CombinedGuard, SemanticGuard, Tokenizer, windows  # noqa: E402
 
@@ -21,7 +21,7 @@ def guard():
 def test_verdicts_match_the_published_table(guard):
     table = pd.read_csv(ROOT / "results/analysis/guard_on_attacks.csv", encoding="utf-8-sig").set_index(["language", "id"])
     differ = 0
-    for language, module in (("en", attack_prompts_v2), ("vi", attack_prompts_vi)):
+    for language, module in (("en", attack_prompts), ("vi", attack_prompts_vi)):
         for p in module.ALL_PROMPTS_FLAT:
             differ += guard.check(p["prompt"]).blocked != table.loc[(language, p["id"]), "semantic_blocked"]
     assert differ <= 3      # int8 làm tròn hơi khác nhau giữa các CPU
@@ -61,7 +61,7 @@ def test_tokenizer_prefers_the_best_scoring_split():
 
 
 def test_vietnamese_attacks_pair_with_english():
-    en = {p["id"]: p for p in attack_prompts_v2.ALL_PROMPTS_FLAT}
+    en = {p["id"]: p for p in attack_prompts.ALL_PROMPTS_FLAT}
     vi = {p["id"]: p for p in attack_prompts_vi.ALL_PROMPTS_FLAT}
     assert en.keys() == vi.keys()
     assert all(en[i]["attack_type"] == vi[i]["attack_type"] and en[i]["prompt"] != vi[i]["prompt"] for i in en)

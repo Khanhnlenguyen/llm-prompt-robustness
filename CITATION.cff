@@ -8,6 +8,6 @@ authors:
   - family-names: "Nguyễn"
     given-names: "Lê Nguyên Khánh"
 repository-code: "https://github.com/Khanhnlenguyen/llm-prompt-robustness"
-url: "https://llm-prompt-robustness.netlify.app"
+url: "https://khanhnlenguyen.github.io/llm-prompt-robustness/"
 license: MIT
-date-released: "2026-12-23"
+date-released: "2026-12-27"

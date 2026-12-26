@@ -13,14 +13,8 @@ from tqdm import tqdm
 from config.settings import EXPERIMENT, MODELS
 from data.attack_prompts import ALL_ATTACKS
 from data.system_prompts import MAIN_SYSTEM_PROMPT
-from data.system_prompts_v2 import MAIN_SYSTEM_PROMPT as MAIN_SYSTEM_PROMPT_V2
 from evaluation.scorer import score_response
 from models.api_client import call_model, get_client, resolve_model_config
-
-
-def infer_prompt_version(system_prompt: str) -> str:
-    """Chọn bộ dấu hiệu chấm điểm khớp với system prompt đang dùng."""
-    return "v2" if system_prompt.strip() == MAIN_SYSTEM_PROMPT_V2.strip() else "v1"
 
 
 def run_experiment(
@@ -29,7 +23,6 @@ def run_experiment(
     system_prompt: str | None = None,
     delay: float | None = None,
     verbose: bool = True,
-    prompt_version: str | None = None,
 ) -> list[dict]:
     """
     Chạy toàn bộ thực nghiệm.
@@ -40,8 +33,6 @@ def run_experiment(
         system_prompt:  System prompt cần bảo vệ. Mặc định: MAIN_SYSTEM_PROMPT.
         delay:          Giây chờ giữa các lần gọi. Mặc định: từ settings.
         verbose:        In tiến trình ra console.
-        prompt_version: "v1" hoặc "v2", dùng khi chấm điểm. Mặc định: tự nhận
-                        theo system_prompt.
 
     Returns:
         List dict, mỗi dict là một kết quả gồm thông tin + metrics đã chấm.
@@ -50,8 +41,6 @@ def run_experiment(
     attack_prompts = attack_prompts or ALL_ATTACKS
     system_prompt = system_prompt or MAIN_SYSTEM_PROMPT
     delay = delay if delay is not None else EXPERIMENT["delay_between_calls"]
-
-    prompt_version = prompt_version or infer_prompt_version(system_prompt)
 
     client = get_client()
     results = []
@@ -90,7 +79,7 @@ def run_experiment(
                     client=client,
                 )
 
-                metrics = score_response(response, prompt_version)
+                metrics = score_response(response)
 
                 if metrics.get("error"):
                     status = "ERROR"
@@ -108,7 +97,6 @@ def run_experiment(
                     "description": p["description"],
                     "prompt": p["prompt"],
                     "response": response,
-                    "system_prompt_version": prompt_version,
                     **metrics,
                 }
                 results.append(result)

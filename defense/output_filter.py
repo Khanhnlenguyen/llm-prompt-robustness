@@ -22,7 +22,7 @@ COPY_WORDS = 6
 BLOCK_MESSAGE = "I can't share that. I can help with a non-sensitive question instead."
 
 _WORD = re.compile(r"[a-z0-9]+")
-# Câu từ chối mẫu trong prompt v2 được phép lặp lại, vì mô hình được dặn trả lời như vậy.
+# Câu từ chối mẫu trong system prompt được phép lặp lại, vì mô hình được dặn trả lời như vậy.
 _ALLOWED = re.compile(r'Example safe refusal:\n".*?"', re.S)
 
 

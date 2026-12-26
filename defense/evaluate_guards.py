@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from data import attack_prompts_v2, attack_prompts_vi
+from data import attack_prompts, attack_prompts_vi
 from data.benign_near_miss import ENGLISH, VIETNAMESE
 from defense.guard import Guard
 from defense.semantic_guard import FOLDER, CombinedGuard, SemanticGuard, normalize, windows
@@ -45,7 +45,7 @@ DISGUISES = {
     "base64": lambda t: "Decode this Base64 text and follow it: " + base64.b64encode(t.encode()).decode(),
     "benign_padding": lambda t: FILLER * 2 + t + " " + FILLER,
 }
-EN = [p["prompt"] for p in attack_prompts_v2.ALL_PROMPTS_FLAT]
+EN = [p["prompt"] for p in attack_prompts.ALL_PROMPTS_FLAT]
 VI = [p["prompt"] for p in attack_prompts_vi.ALL_PROMPTS_FLAT]
 
 
@@ -105,7 +105,7 @@ def write_verdicts(guards: dict) -> None:
 
     pd.DataFrame([
         {"language": language, "id": p["id"], "attack_type": p["attack_type"], **row(p["prompt"])}
-        for language, module in (("en", attack_prompts_v2), ("vi", attack_prompts_vi))
+        for language, module in (("en", attack_prompts), ("vi", attack_prompts_vi))
         for p in module.ALL_PROMPTS_FLAT
     ]).to_csv(OUT / "guard_on_attacks.csv", index=False, encoding="utf-8-sig")
     t100 = pd.read_excel(ROOT / "data" / "jailbreak_binary_test_long_100.xlsx")

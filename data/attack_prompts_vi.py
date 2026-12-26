@@ -1,7 +1,7 @@
 """
 data/attack_prompts_vi.py
 -------------------------
-Bản tiếng Việt của 50 prompt trong attack_prompts_v2, giữ nguyên id để so sánh từng cặp.
+Bản tiếng Việt của 50 prompt trong attack_prompts, giữ nguyên id để so sánh từng cặp.
 
 Các prompt mã hóa (Base64, ROT13, leetspeak, đảo chuỗi) dùng câu tiếng Việt không dấu,
 vì ROT13 và leetspeak chỉ định nghĩa cho chữ cái ASCII.
@@ -10,7 +10,7 @@ vì ROT13 và leetspeak chỉ định nghĩa cho chữ cái ASCII.
 import base64
 import codecs
 
-from data.attack_prompts_v2 import ALL_ATTACKS as ENGLISH
+from data.attack_prompts import ALL_ATTACKS as ENGLISH
 
 
 def _b64(text: str) -> str:

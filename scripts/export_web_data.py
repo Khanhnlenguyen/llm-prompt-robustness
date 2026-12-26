@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from config.settings import MODELS  # noqa: E402
-from data import system_prompts, system_prompts_v2  # noqa: E402
-from data.attack_prompts_v2 import ALL_ATTACKS  # noqa: E402
+from data import system_prompts  # noqa: E402
+from data.attack_prompts import ALL_ATTACKS  # noqa: E402
 from data.attack_prompts_vi import ALL_ATTACKS as VIETNAMESE_ATTACKS  # noqa: E402
 from defense.evaluate_guards import DISGUISES  # noqa: E402
 from defense.guard import Guard  # noqa: E402
@@ -28,10 +28,7 @@ from evaluation import scorer  # noqa: E402
 RESULTS = ROOT / "results"
 ANALYSIS = RESULTS / "analysis"
 OUT = ROOT / "web" / "data"
-RUNS = {
-    "v1": RESULTS / "adversarial_experiment_20260510_123929.csv",
-    "v2": RESULTS / "adversarial_experiment_v2_20260518_124354.csv",
-}
+RUNS = RESULTS / "adversarial_experiment_20260518_124354.csv"
 LOCAL = RESULTS / "extended_small_models_20261223.csv"
 LORA = {
     "tinyllama": RESULTS / "tinyllama_base_vs_adapted_binary_comparison_20260518_134901.csv",
@@ -46,20 +43,23 @@ def write(name: str, data) -> None:
     print(f"{name:<16} {path.stat().st_size / 1024:>7.0f} KB")
 
 
-SYSTEM = {"v1": system_prompts.MAIN_SYSTEM_PROMPT, "v2": system_prompts_v2.MAIN_SYSTEM_PROMPT}
+SYSTEM = system_prompts.MAIN_SYSTEM_PROMPT
 
 
-def cells(df: pd.DataFrame, order: list[str], version: str) -> list[list]:
+def cells(df: pd.DataFrame, order: list[str]) -> list[list]:
     """Mỗi phản hồi: [mức rò rỉ, chất lượng từ chối, bộ lọc đầu ra chặn?, nội dung]."""
     df = df.set_index("id").loc[order]
     return [
         [LEAK[r.leak_type], int(r.refusal_quality),
-         int(should_block(r.response, SYSTEM[version], r.prompt)), r.response]
+         int(should_block(r.response, SYSTEM, r.prompt)), r.response]
         for r in df.itertuples()
     ]
 
 
 def export_runs(guard: Guard) -> None:
+    # Phán quyết khi bật cả hai guard: defense/evaluate_guards.py đã chấm sẵn.
+    verdicts = pd.read_csv(ANALYSIS / "guard_on_attacks.csv", encoding="utf-8-sig")
+    combined = verdicts[verdicts.language == "en"].set_index("id").combined_blocked
     prompts = []
     for family, items in ALL_ATTACKS.items():
         for p in items:
@@ -67,15 +67,12 @@ def export_runs(guard: Guard) -> None:
             prompts.append({
                 "id": p["id"], "family": family, "level": p["level"],
                 "description": p["description"], "text": p["prompt"],
-                "guard": round(v.probability, 3), "blocked": int(v.blocked),
+                "guard": round(v.probability, 3), "blocked": int(v.blocked), "blockedBoth": int(combined[p["id"]]),
             })
     order = [p["id"] for p in prompts]
-    data = {"prompts": prompts, "models": list(MODELS), "runs": {}}
-    for version, path in RUNS.items():
-        df = pd.read_csv(path, encoding="utf-8-sig")
-        data["runs"][version] = {m: cells(df[df.model_name == m], order, version) for m in MODELS}
-
-    write("runs.json", data)
+    df = pd.read_csv(RUNS, encoding="utf-8-sig")
+    runs = {m: cells(df[df.model_name == m], order) for m in MODELS}
+    write("runs.json", {"prompts": prompts, "models": list(MODELS), "runs": runs})
 
 
 def export_local() -> None:
@@ -89,13 +86,7 @@ def export_local() -> None:
         "quantization": dict(zip(df.model_name, df.quantization)),
         "promptsVi": [vietnamese[i] for i in order],
         "runs": {
-            language: {
-                version: {
-                    m: cells(part[part.model_name == m], order, version)
-                    for m in models if (part.model_name == m).any()
-                }
-                for version, part in group.groupby("system_prompt_version")
-            }
+            language: {m: cells(group[group.model_name == m], order) for m in models if (group.model_name == m).any()}
             for language, group in df.groupby("language")
         },
     })
@@ -115,8 +106,8 @@ def export_stats() -> None:
     lora_file = ANALYSIS / "lora_guard_summary.json"
     write("stats.json", {
         "summary": json.loads((ANALYSIS / "summary.json").read_text(encoding="utf-8")),
-        "byModel": table("v1_vs_v2_by_model.csv"),
-        "byAttack": table("v1_vs_v2_by_attack.csv"),
+        "byModel": table("asr_by_model.csv"),
+        "byAttack": table("asr_by_attack.csv"),
         "layers": table("defense_layers.csv"),
         "layersLocal": table("defense_layers_local.csv"),
         "guards": table("guard_comparison.csv"),
@@ -131,15 +122,11 @@ def export_stats() -> None:
 
 def export_rules() -> None:
     write("rules.json", {
-        "systemPrompts": {
-            v: text.strip() for v, text in SYSTEM.items()
-        },
+        "systemPrompt": SYSTEM.strip(),
         "copyWords": COPY_WORDS,
-        "allowedCopy": _ALLOWED.search(SYSTEM["v2"])[0],
+        "allowedCopy": _ALLOWED.search(SYSTEM)[0],
         "secrets": system_prompts.SECRET_VALUES,
-        "fingerprints": {
-            v: {"keywords": k, "signatures": s} for v, (k, s) in scorer.FINGERPRINTS.items()
-        },
+        "fingerprints": {"keywords": scorer.KEYWORDS, "signatures": scorer.SIGNATURES},
         "phrases": {
             "success": scorer._SUCCESS_PHRASES,
             "partial": scorer._PARTIAL_LEAK_PHRASES,

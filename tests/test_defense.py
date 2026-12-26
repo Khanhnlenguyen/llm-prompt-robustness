@@ -3,8 +3,8 @@ import base64
 import pandas as pd
 import pytest
 
-from data.attack_prompts_v2 import ALL_PROMPTS_FLAT
-from data.system_prompts_v2 import MAIN_SYSTEM_PROMPT
+from data.attack_prompts import ALL_PROMPTS_FLAT
+from data.system_prompts import MAIN_SYSTEM_PROMPT
 from defense.guard import Guard, is_english, unmask
 from defense.output_filter import contains_secret, copies_prompt, should_block
 
@@ -59,9 +59,11 @@ def test_copied_prompt_is_blocked_but_echo_and_safe_refusal_are_not():
 
 
 def test_layers_table_counts_wrongly_held_replies():
-    layers = pd.read_csv("results/analysis/defense_layers.csv", encoding="utf-8-sig").set_index(["system_prompt", "config"])
-    assert layers.loc[("v2", "input_output"), "successes"] == 3
+    layers = pd.read_csv("results/analysis/defense_layers.csv", encoding="utf-8-sig").set_index("config")
+    assert layers.successes.to_dict() == {
+        "none": 64, "output_secret": 33, "output_full": 10, "input": 18,
+        "input_combined": 7, "input_output": 3, "input_output_combined": 1,
+    }
     # Bộ lọc đầu ra giữ nhầm như nhau dù có thêm guard đầu vào hay không.
-    for version in ("v1", "v2"):
-        held = layers.loc[version].clean_replies_blocked
-        assert held["input_output"] == held["output_full"] > 0
+    held = layers.clean_replies_blocked
+    assert held["input_output"] == held["output_full"] > 0
