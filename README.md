@@ -470,8 +470,8 @@ llm-prompt-robustness/
 
 | Thành viên | Phần phụ trách chính |
 |---|---|
-| **Cao Huỳnh Võ Thanh** | Bộ prompt tấn công, lập trình benchmark, cấu hình mô hình và thực nghiệm |
 | **Nguyễn Lê Nguyên Khánh** | Tích hợp trang web, báo cáo, bài báo khoa học, hỗ trợ xây dựng prompt và benchmark |
+| **Cao Huỳnh Võ Thanh** | Bộ prompt tấn công, lập trình benchmark, cấu hình mô hình và thực nghiệm |
 
 Hai thành viên cùng nghiên cứu tài liệu, phân tích và trực quan hóa kết quả.
 
